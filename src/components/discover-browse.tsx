@@ -26,7 +26,7 @@ import type { CatalogPack } from "@/lib/packs";
 import type { WordListPack } from "@/lib/word-list-catalog";
 import { useT } from "@/lib/i18n";
 import { preloadBookBlurb, useBookBlurb, useBookBlurbLoading } from "@/lib/book-blurbs";
-import { BookMaintainerList, BookMaintainers } from "@/components/book-maintainers";
+import { BookMaintainerList } from "@/components/book-maintainers";
 import { catalogRef } from "@/lib/catalog-id";
 import { SITE } from "@/lib/page-meta";
 import { readBookGenres } from "@/lib/book-genres";
@@ -235,7 +235,6 @@ export function BookRail({
             >
               <span className="relative block" data-tilt>
                 <BookCover title={row.title} author={row.author} cover={row.coverUrl} whenVisible look={coverLookOf(row.category, row.series)} />
-                <BookMaintainers bookRef={rowCatalogRef(row)} />
               </span>
               <span
                 className="overflow-hidden font-display text-[0.84rem] leading-[1.28] font-semibold text-ink transition-colors group-hover:text-accent [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:text-[0.96rem]"
@@ -364,7 +363,7 @@ export function FeaturedBook({
     <section className="group" aria-label={t("browse.featured")} data-discover-featured={row.id}>
       <button
         type="button"
-        className={cn("tone-ground grid w-full grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-[22px] gap-y-3 rounded-2xl p-5 text-left shadow-hero sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-10 sm:gap-y-2.5 sm:px-10 sm:py-8", carouselFooter && "pb-10 sm:px-12 sm:pb-10")}
+        className={cn("tone-ground grid w-full grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-2xl p-4 text-left shadow-hero sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-10 sm:gap-y-2.5 sm:px-10 sm:py-8", carouselFooter && "pb-10 sm:px-12 sm:pb-10")}
         style={tone}
         onClick={() => onOpen(row)}
         aria-label={t("browse.openAria", { title: row.title })}
@@ -372,36 +371,36 @@ export function FeaturedBook({
         <span className={cn(animateCover && "cover-rise", "tone-cover relative block w-full sm:row-span-2 sm:mx-auto sm:w-[10.5rem]")}>
           <BookCover title={row.title} author={row.author} cover={row.coverUrl} look={coverLookOf(row.category, row.series)} />
         </span>
-        <span className="grid min-w-0 content-end gap-1.5 sm:gap-2.5">
-          <span className="flex items-center gap-2 text-[0.8125rem] font-bold text-accent">
-            <span className="size-1.5 rounded-full bg-current" aria-hidden />
+        <span className="grid min-w-0 content-center gap-1 sm:content-end sm:gap-2.5">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-accent sm:gap-2 sm:text-[0.8125rem]">
+            <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden />
             {t("browse.featured")}
           </span>
           <span
-            className={cn("overflow-hidden font-display text-[1.875rem] leading-[1.05] font-bold tracking-[-0.02em] text-ink transition-colors duration-100 group-hover:text-accent [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:text-[2.5rem]", carouselFooter && "h-[2.1em]")}
+            className={cn("overflow-hidden break-words font-display text-[1.25rem] leading-[1.2] font-bold tracking-[-0.015em] text-ink transition-colors duration-100 group-hover:text-accent [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:3] sm:text-[2.5rem] sm:leading-[1.05] sm:tracking-[-0.02em] sm:[-webkit-line-clamp:2]", carouselFooter && "h-[3.6em] sm:h-[2.1em]")}
             data-featured-title
             lang="en"
           >
             {row.title}
           </span>
-          <span className={cn("truncate text-[0.9375rem] text-muted", carouselFooter && "h-6")} lang="en">
+          <span className={cn("truncate text-[0.8125rem] text-muted sm:text-[0.9375rem]", carouselFooter && "h-5 sm:h-6")} lang="en">
             {row.author}
           </span>
         </span>
-        <span className="col-span-2 grid min-w-0 gap-2.5 sm:col-span-1 sm:col-start-2">
+        <span className="col-span-2 grid min-w-0 gap-2 sm:col-span-1 sm:col-start-2 sm:gap-2.5">
           {blurb || carouselFooter ? (
-            <span className={cn("max-w-[34rem] overflow-hidden text-[0.9375rem] leading-[1.65] text-muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:3] sm:[-webkit-line-clamp:2]", carouselFooter && "h-[4.95em] sm:h-[3.3em]")} lang={locale === "zh" ? "zh-CN" : "en"} data-featured-blurb>
+            <span className={cn("max-w-[34rem] overflow-hidden text-sm leading-[1.6] text-muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:text-[0.9375rem] sm:leading-[1.65]", carouselFooter && "h-[3.2em] sm:h-[3.3em]")} lang={locale === "zh" ? "zh-CN" : "en"} data-featured-blurb>
               {blurb}
             </span>
           ) : null}
           {facts.length || carouselFooter ? (
-            <span className={cn("flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem] text-faint", carouselFooter && "h-11 content-start overflow-hidden leading-5")} data-featured-facts>
+            <span className={cn("flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-faint sm:gap-x-4 sm:gap-y-1 sm:text-[0.8125rem]", carouselFooter && "h-10 content-start overflow-hidden leading-5 sm:h-11")} data-featured-facts>
               {facts.map((fact) => (
                 <span key={fact}>{fact}</span>
               ))}
             </span>
           ) : null}
-          <span className={cn(btn.primary, "mt-1 w-full sm:w-fit")}>
+          <span className={cn(btn.primary, "mt-0.5 w-full sm:mt-1 sm:w-fit")}>
             {t("browse.view")}
             <ArrowRight className="size-5 transition-transform duration-200 group-hover:translate-x-[3px]" aria-hidden />
           </span>
@@ -438,6 +437,7 @@ export function BookDetail({
   onAction,
   onOpen,
   onRemove,
+  onOpenSeries,
 }: {
   row: DiscoverRow | null;
   model: CardModel | null;
@@ -446,6 +446,7 @@ export function BookDetail({
   onAction: () => void;
   onOpen: () => void;
   onRemove: () => void;
+  onOpenSeries?: (series: string) => void;
 }) {
   const { t, locale } = useT();
   const open = row !== null && model !== null;
@@ -586,12 +587,26 @@ export function BookDetail({
                   </div>
                   <BookMaintainerList bookRef={rowCatalogRef(row)} />
                   {row.series ? (
-                    <p className="text-sm text-muted" data-detail-series>
-                      <span lang="en">{row.series}</span>
-                      {row.seriesNumber
-                        ? ` · ${t("browse.bookNumber", { n: row.seriesNumber })}`
-                        : ""}
-                    </p>
+                    onOpenSeries ? (
+                      <button
+                        type="button"
+                        className="inline-flex w-fit items-center gap-0.5 text-left text-sm text-muted hover:text-accent hover:underline hover:underline-offset-4"
+                        onClick={() => onOpenSeries(row.series)}
+                        aria-label={t("browse.openSeries", { name: row.series })}
+                        data-detail-series
+                      >
+                        <span lang="en">{row.series}</span>
+                        {row.seriesNumber ? ` · ${t("browse.bookNumber", { n: row.seriesNumber })}` : ""}
+                        <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+                      </button>
+                    ) : (
+                      <p className="text-sm text-muted" data-detail-series>
+                        <span lang="en">{row.series}</span>
+                        {row.seriesNumber
+                          ? ` · ${t("browse.bookNumber", { n: row.seriesNumber })}`
+                          : ""}
+                      </p>
+                    )
                   ) : null}
                   {genres.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-muted" data-detail-genres>

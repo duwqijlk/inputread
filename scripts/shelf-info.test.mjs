@@ -180,18 +180,33 @@ test("normal card omits metadata, public-domain label and due badge but menu has
 });
 
 for (const [rate, warning] of [[0, true], [79, true], [80, false], [100, false], [undefined, false]]) {
-  test(`card ${String(rate)}% only warns below 80`, () => assert.equal(/data-shelf-low-match=/.test(card({ matchRate: rate })), warning));
+  test(`card ${String(rate)}% signals low match via quiet menu dot only below 80 (no noisy red text)`, () => {
+    const html = card({ matchRate: rate });
+    assert.equal(/data-shelf-warn-dot=""/.test(html), warning);
+    assert.doesNotMatch(html, /data-shelf-low-match=/);
+  });
 }
 
-test("card keeps waiting, file-missing, old-fashioned and update/hold warnings", () => {
-  assert.ok(card({ needsEpub: true }).includes(en["shelf.needsEpub"]));
-  assert.ok(card({}, { fileHere: false }).includes(en["shelf.fileMissing"]));
-  assert.ok(!card({}, { fileHere: null }).includes(en["shelf.fileMissing"]));
-  assert.match(card({ oldFashioned: true }), /old-warning/);
-  const html = card({}, { offer: { why: "bookChanged", failure: "" } });
-  assert.match(html, /data-list-update="bookChanged"/);
-  assert.match(html, /data-list-hold-reason/);
-  assert.ok(html.includes(en["lists.keptBook"]));
+test("quiet shelf card uses subtle cover corner icons for missing files and keeps old-fashioned/update text out of the grid", () => {
+  const needsHtml = card({ needsEpub: true });
+  assert.match(needsHtml, /data-needs-epub=""/);
+  assert.ok(needsHtml.includes(`aria-label="${en["shelf.needsEpub"]}"`), "accessible label preserved on corner icon");
+  assert.doesNotMatch(needsHtml, /book-status text-warn/, "no noisy red warning sentence under cover");
+
+  const missingHtml = card({}, { fileHere: false });
+  assert.match(missingHtml, /data-file-missing=""/);
+  assert.ok(missingHtml.includes(`aria-label="${en["shelf.fileMissing"]}"`), "accessible cloud label preserved on corner icon");
+  assert.doesNotMatch(missingHtml, /book-status text-warn/, "no noisy red warning sentence under cover");
+  assert.doesNotMatch(card({}, { fileHere: null }), /data-file-missing=/);
+
+  // Old-fashioned lives in ShelfBookInfo & Discover BookDetail, not as noisy grid text.
+  assert.doesNotMatch(card({ oldFashioned: true }), /old-warning/);
+
+  // Updates use the top strip + menu dot + menu item rather than duplicating text under every card.
+  const offerHtml = card({}, { offer: { why: "bookChanged", failure: "" } });
+  assert.match(offerHtml, /data-shelf-update-dot=""/);
+  assert.match(offerHtml, /data-list-update-menu=""/);
+  assert.doesNotMatch(offerHtml, /data-list-hold-reason/);
 });
 
 test("focus handoff waits for menu close and restores the retained exact trigger", () => {

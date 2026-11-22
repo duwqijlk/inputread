@@ -130,3 +130,12 @@ test("ambiguous identities disable native card/detail actions and guard Add befo
   assert.match(discover, /if \(m\.ambiguous \|\| m\.state === "busy"\) return;/);
   assert.match(browse, /disabled=\{model\.blocked \|\| model\.state === "busy"\}/);
 });
+
+test("quiet Discover grid keeps series links, maintainer badges, and static notices inside BookDetail", () => {
+  assert.doesNotMatch(card, /BookMaintainers/, "grid covers stay unobstructed by top-left maintainer pills");
+  assert.doesNotMatch(card, /data-card-series/, "grid cards omit tall 44px series links");
+  assert.doesNotMatch(card, /OldFashionedTag|data-needs-epub/, "grid cards omit static warning tags");
+  assert.match(card, /\{busy \|\| cardError \?/, "card bottom status appears only for live progress or add errors");
+  assert.match(browse, /onOpenSeries\?: \(series: string\) => void/);
+  assert.match(discover, /onOpenSeries=\{\(name\) => openCollection\(`series:\$\{name\}`\)\}/);
+});

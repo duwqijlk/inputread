@@ -163,9 +163,9 @@ export function AddToShelfButton({
           className={cn(
             // Drawn small so it does not cover the art; the ::before below keeps a 40px place to tap.
             "shelf-add relative inline-flex size-7 items-center justify-center rounded-full border shadow-sm transition-[background-color,border-color,transform] duration-100 before:absolute before:-inset-1.5 before:content-[''] active:scale-[0.92]",
-            (state === "off" || state === "update") && "border-black/10 bg-paper text-accent hover:bg-accent hover:text-accent-ink",
-            // Already on the shelf: an outlined check.
-            state === "on" && "border-accent bg-paper text-accent",
+            (state === "off" || state === "update") && "border-line bg-paper text-accent hover:bg-accent hover:text-accent-ink",
+            // Already on the shelf: a quiet soft-outlined check.
+            state === "on" && "border-accent/40 bg-paper text-accent",
             state === "busy" && "cursor-progress border-transparent bg-paper text-accent",
             state === "error" && "border-warn bg-warn-soft text-warn hover:opacity-90",
           )}

@@ -74,8 +74,8 @@ test("the book detail shows the Lexile measure as a number with a smaller L, not
   assert.match(discover, /<small className="ml-px text-\[0\.55em\] font-bold">L<\/small>/);
 });
 
-test("v37+: on a phone the featured book keeps 20px padding while the continue card uses a compact cover for full titles", () => {
-  assert.match(read("src/components/discover-browse.tsx"), /grid-cols-\[6\.5rem_minmax\(0,1fr\)\] items-center gap-x-\[22px\] gap-y-3 rounded-2xl p-5/);
+test("v37+: on a phone both the featured book and continue card use compact covers for full titles", () => {
+  assert.match(read("src/components/discover-browse.tsx"), /grid-cols-\[5\.5rem_minmax\(0,1fr\)\] items-center gap-x-4 gap-y-3 rounded-2xl p-4/);
   assert.match(read("src/components/shelf.tsx"), /grid-cols-\[5\.5rem_minmax\(0,1fr\)\] items-center gap-x-4 gap-y-3\.5 rounded-2xl p-4/);
 });
 

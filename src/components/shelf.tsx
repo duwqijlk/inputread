@@ -6,7 +6,9 @@ import {
   Check,
   ChevronRight,
   CheckCircle2,
+  Cloud,
   FileJson,
+  FilePlus2,
   Info,
   MoreVertical,
   Pencil,
@@ -39,7 +41,7 @@ import { useBookTone } from "@/lib/cover-tone";
 import { ShelfBookInfo } from "@/components/shelf-book-info";
 import { isTedBook, useSpeechBookIds } from "@/lib/speech-books";
 import { navigate } from "@/lib/router";
-import { BookTag, BookTags, OldFashionedTag } from "@/components/cover-marks";
+import { BookTag, BookTags } from "@/components/cover-marks";
 import { btn, cn, field, ProgressBar, ProgressRing, selectCls } from "@/components/ui";
 import { compareLexile } from "@/lib/lexile";
 import { compareSeriesPlace } from "@/lib/discover-rails";
@@ -478,18 +480,40 @@ function BookCard({
   const finished = asFinishedAt(book.finishedAt) !== undefined;
   const setBookFinished = useVocab((state) => state.setBookFinished);
   const [sharing, setSharing] = useState(false);
+  const missingLocalFile = Boolean(book.needsEpub || (book.source === "epub" && fileHere === false));
+  const hasLowMatch =
+    typeof book.matchRate === "number" && Number.isFinite(book.matchRate) && book.matchRate >= 0 && book.matchRate < 80;
+  const hasWarnNotice = hasLowMatch || Boolean(offer && offerLine(offer, t).warn);
   return (
     <li className={bookCardShell}>
       <div className="relative">
         <button
           type="button"
           onClick={onOpen}
-          className="block w-full rounded-cover text-left"
+          className={cn(
+            "block w-full rounded-cover text-left",
+            missingLocalFile && "opacity-85 transition-opacity hover:opacity-100",
+          )}
           aria-label={t("shelf.openAria", { title: book.title })}
           data-tilt
         >
           <BookCover title={book.title} author={book.author} cover={cover} look={lookOf(speeches, book.id)} />
         </button>
+        {missingLocalFile ? (
+          <span
+            className="pointer-events-none absolute right-1.5 bottom-1.5 z-[2] inline-flex size-6 items-center justify-center rounded-full border border-line bg-paper text-muted shadow-sm"
+            role="img"
+            aria-label={book.needsEpub ? t("shelf.needsEpub") : t("shelf.fileMissing")}
+            title={book.needsEpub ? t("shelf.needsEpub") : t("shelf.fileMissing")}
+            {...(book.needsEpub ? { "data-needs-epub": "" } : { "data-file-missing": "" })}
+          >
+            {book.needsEpub ? (
+              <FilePlus2 className="size-3.5" aria-hidden />
+            ) : (
+              <Cloud className="size-3.5" aria-hidden />
+            )}
+          </span>
+        ) : null}
       </div>
       <div className="grid flex-1 content-start gap-1">
         <div className="flex items-start gap-1">
@@ -587,7 +611,11 @@ function BookCard({
                   {t("shelf.moreAgain")}
                 </span>
               ) : null}
-              {offer ? <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" data-shelf-update-dot="" /> : null}
+              {offer ? (
+                <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" data-shelf-update-dot="" />
+              ) : hasWarnNotice ? (
+                <span className="absolute top-2 right-2 size-2 rounded-full bg-warn" data-shelf-warn-dot="" />
+              ) : null}
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Content
@@ -710,32 +738,9 @@ function BookCard({
           onOpenChange={setInfoOpen}
           onReturnFocus={() => menuTrigger.current?.focus({ preventScroll: true })}
         />
-        {/* Keep only actionable or cautionary status on the card; facts live in Book info. */}
-        {offer || book.oldFashioned ? (
-          <BookTags>
-            {offer ? <UpdateTag title={book.title} offer={offer} busy={updating} onUpdate={onUpdate} /> : null}
-            {book.oldFashioned ? <OldFashionedTag reason={book.oldFashionedReason} /> : null}
-          </BookTags>
-        ) : null}
-        {book.needsEpub ? (
-          <p className="book-status text-warn" data-needs-epub="">
-            {t("shelf.needsEpub")}
-          </p>
-        ) : book.source === "epub" && fileHere === false ? (
-          <p className="book-status text-warn" data-file-missing="">
-            {t("shelf.fileMissing")}
-          </p>
-        ) : null}
-        {offer && offerLine(offer, t).warn ? (
-          <p className="book-status text-warn" data-list-hold-reason>
-            {offerLine(offer, t).text}
-          </p>
-        ) : null}
-        {typeof book.matchRate === "number" && Number.isFinite(book.matchRate) && book.matchRate >= 0 && book.matchRate < 80 ? (
-          <p className="book-status text-warn" data-shelf-low-match="">
-            {t("shelf.lowMatch", { n: Math.round(book.matchRate) })}
-          </p>
-        ) : null}
+        {/* Quiet shelf card: keep only cover, title, author, and progress/finished on the grid.
+            File status sits as a subtle cover corner icon; updates, old-fashioned notes, and match
+            details live in the top banner, menu dot, and Book info sheet. */}
       </div>
       {book.source === "epub" || book.needsEpub ? null : (
         <p className="mt-auto flex min-h-11 items-center text-xs text-muted" data-card-actions>

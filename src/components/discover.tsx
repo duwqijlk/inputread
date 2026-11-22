@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Search } from "lucide-react";
-import { BookTag, BookTags, OldFashionedTag } from "@/components/cover-marks";
 import { BookCover, coverLookOf } from "@/components/book-cover";
 import { AddToShelfButton, ShelfCardStatus, type ShelfState } from "@/components/shelf-actions";
 import { type BandChoice, type SortChoice } from "@/components/lexile-ui";
@@ -40,7 +39,7 @@ import { WeeklyQuota } from "@/components/weekly-quota";
 import { newestUpdates } from "@/lib/discover-recent";
 import { browseRails, compareSeriesPlace, railsFor, type DiscoverRailSpec } from "@/lib/discover-rails";
 import { loadDiscoverRailFile } from "@/lib/discover-rail-config";
-import { BookDetail, rowCatalogRef, type CardModel, type DiscoverRow } from "@/components/discover-browse";
+import { BookDetail, type CardModel, type DiscoverRow } from "@/components/discover-browse";
 import { holdOffersUpdate, type ListHoldWhy } from "@/lib/word-list-plan";
 import {
   autoUpdateWordLists,
@@ -49,7 +48,6 @@ import {
   useListUpdates,
   wordListRev,
 } from "@/lib/word-list-update";
-import { BookMaintainers } from "@/components/book-maintainers";
 import { sessionSnapshot } from "@/lib/shared-fetch";
 
 /** How many cards to mount at once. The rest of the catalog stays in memory for search and filters. */
@@ -688,7 +686,7 @@ export function DiscoverScreen({
 
   function renderCard(row: Row, index = 0) {
     const model = cardModel(row);
-    const { needs, item, busy, cardError, why, note, reason, lexile, state } = model;
+    const { item, busy, cardError, why, lexile, state } = model;
     return (
       <li
         key={row.key}
@@ -715,9 +713,6 @@ export function DiscoverScreen({
           >
             <BookCover title={row.title} author={row.author} cover={row.coverUrl} whenVisible={index >= 6} look={coverLookOf(row.category, row.series)} />
           </button>
-          {/* Who maintains the word list, on the cover's top-left: the same place on every card,
-              whatever the title's length or the tags below. The add button keeps the bottom-right. */}
-          <BookMaintainers bookRef={rowCatalogRef(row)} />
           <div className="absolute right-1.5 bottom-1.5 z-[2]">{renderAdd(row, model)}</div>
         </div>
         <div className="grid min-w-0 flex-1 content-start gap-0.5">
@@ -730,33 +725,18 @@ export function DiscoverScreen({
               {row.title}
             </button>
           </h3>
-          {/* Keep series navigation separate from the cover's book-detail action. */}
           <p className="truncate text-[0.8125rem] leading-5 text-faint" lang="en">
             {row.author}
           </p>
-          {row.series ? (
-            <button type="button" className="min-h-11 w-full break-words text-left text-xs leading-snug text-muted hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => openCollection(`series:${row.series}`)} aria-label={t("browse.openSeries", { name: row.series })} data-card-series={row.series}>
-              {row.seriesNumber ? t("series.book", { name: row.series, n: row.seriesNumber }) : row.series}
-            </button>
-          ) : null}
-          {needs || row.oldFashioned ? (
-            <BookTags>
-              {needs ? (
-                <BookTag tone="warn" data-needs-epub="">
-                  {t("shelf.needsEpub")}
-                </BookTag>
-              ) : null}
-              {row.oldFashioned ? <OldFashionedTag reason={row.oldFashionedReason} /> : null}
-            </BookTags>
-          ) : null}
         </div>
-        {busy || cardError || reason || note ? (
+        {/* Quiet grid card: show only live action progress or immediate add failure;
+            series links, maintainers, old-fashioned notes, and quota/update details live in BookDetail. */}
+        {busy || cardError ? (
           <div className="mt-auto pt-1">
             <ShelfCardStatus
               state={state}
               fraction={busy && item ? item.fraction : undefined}
-              error={cardError || reason}
-              note={note}
+              error={cardError}
             />
           </div>
         ) : null}
@@ -952,6 +932,7 @@ export function DiscoverScreen({
           setDetailId("");
           remove(detailRow, m.book);
         }}
+        onOpenSeries={(name) => openCollection(`series:${name}`)}
       />
     </div>
   );

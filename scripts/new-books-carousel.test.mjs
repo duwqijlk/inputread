@@ -26,12 +26,12 @@ test("carousel reuses the original banner and does not reannounce or mount hidde
 
 test("carousel banners reserve title, author, late blurb and optional facts space", () => {
   const featured = readFileSync(new URL("../src/components/discover-browse.tsx", import.meta.url), "utf8");
-  assert.match(featured, /carouselFooter && "h-\[2\.1em\]"/);
-  assert.match(featured, /carouselFooter && "h-6"/);
+  assert.match(featured, /carouselFooter && "h-\[3\.6em\] sm:h-\[2\.1em\]"/);
+  assert.match(featured, /carouselFooter && "h-5 sm:h-6"/);
   assert.match(featured, /blurb \|\| carouselFooter/);
-  assert.match(featured, /carouselFooter && "h-\[4\.95em\] sm:h-\[3\.3em\]"/);
+  assert.match(featured, /carouselFooter && "h-\[3\.2em\] sm:h-\[3\.3em\]"/);
   assert.match(featured, /facts\.length \|\| carouselFooter/);
-  assert.match(featured, /h-11 content-start overflow-hidden leading-5/);
+  assert.match(featured, /h-10 content-start overflow-hidden leading-5 sm:h-11/);
   assert.doesNotMatch(featured, /h-\[4\.25rem\]/, "mobile facts reserve two lines, not three");
 });
 
