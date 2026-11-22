@@ -720,6 +720,7 @@ export function MarginApp() {
               storedIds={storedIds}
               onNotebook={(bookId) => setScreen({ kind: "words", bookId })}
               onAddList={(bookId) => void openListPicker(bookId)}
+              onGuide={() => useTutorial.getState().show()}
             />
           )}
           </>

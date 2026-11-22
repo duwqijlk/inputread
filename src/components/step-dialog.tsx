@@ -13,8 +13,8 @@ export type Step = { art: ReactNode; heading: string; body: string };
  * - the picture box has a fixed shape;
  * - every step's text is laid in the same grid cell, all but this step's hidden, so the text box
  *   is as tall as the longest step in this language and width, and the dialog never changes height;
- * - the button row is always a square Back button and one wide main button (Next, then the last
- *   step's action), with Back kept in place, invisible, on the first step.
+ * - the button row keeps one fixed height: full-width main button on the first step, then a square
+ *   Back button beside the main button on every later step.
  */
 export function StepDialog({
   name,
@@ -126,17 +126,19 @@ export function StepDialog({
             ))}
           </div>
 
-          <div className="grid grid-cols-[2.75rem_1fr] gap-2" {...data("buttons")}>
-            <button
-              type="button"
-              className={cn(btn.quiet, "min-h-11 px-0", step === 0 && "invisible")}
-              onClick={() => go(step - 1)}
-              aria-label={t("tutorial.back")}
-              title={t("tutorial.back")}
-              {...data("back")}
-            >
-              <ChevronLeft className="size-5" aria-hidden />
-            </button>
+          <div className={cn("grid gap-2", step > 0 ? "grid-cols-[2.75rem_1fr]" : "grid-cols-1")} {...data("buttons")}>
+            {step > 0 ? (
+              <button
+                type="button"
+                className={cn(btn.quiet, "min-h-11 px-0")}
+                onClick={() => go(step - 1)}
+                aria-label={t("tutorial.back")}
+                title={t("tutorial.back")}
+                {...data("back")}
+              >
+                <ChevronLeft className="size-5" aria-hidden />
+              </button>
+            ) : null}
             {last ? (
               <button type="button" className={cn(btn.primary, "step-finish min-h-11")} onClick={finish.onClick} {...{ [finish.data]: "" }}>
                 {finish.label}

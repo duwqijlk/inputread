@@ -393,21 +393,50 @@ function ShelfSkeleton() {
   );
 }
 
-/** An empty shelf is one door to Discover. Books are added there, and only there. */
-function EmptyShelf({ onDiscover }: { onDiscover: () => void }) {
+/** An empty shelf: a quiet book-spine vignette, one short note, and a clear door to Discover. */
+function EmptyShelf({ onDiscover, onGuide }: { onDiscover: () => void; onGuide?: () => void }) {
   const { t } = useT();
   return (
-    <div className="flex min-h-[50dvh] items-center justify-center">
-      {/* One line in the book's voice; the arrow nudges right now and then (EmptyStates). */}
-      <button
-        type="button"
-        className="inline-flex min-h-11 items-center gap-2 font-display text-xl text-accent hover:underline hover:underline-offset-4"
-        onClick={onDiscover}
-        data-empty-discover
-      >
-        {t("shelf.findBooks")}
-        <ArrowRight className="nudge-x size-5" aria-hidden />
-      </button>
+    <div className="flex min-h-[54dvh] items-center justify-center px-4 py-8" data-empty-shelf>
+      <div className="grid w-full max-w-[21rem] justify-items-center text-center">
+        <svg width="96" height="68" viewBox="0 0 96 68" fill="none" className="mb-5" aria-hidden>
+          <rect x="17" y="16" width="17" height="44" rx="2.5" className="fill-sheet stroke-edge/70" strokeWidth="1.5" />
+          <line x1="21" y1="24" x2="30" y2="24" className="stroke-edge/60" strokeWidth="1.5" strokeLinecap="round" />
+          <rect x="37" y="9" width="19" height="51" rx="2.5" className="fill-accent-soft stroke-accent/45" strokeWidth="1.5" />
+          <line x1="42" y1="18" x2="51" y2="18" className="stroke-accent/55" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="42" y1="23" x2="48" y2="23" className="stroke-accent/35" strokeWidth="1.5" strokeLinecap="round" />
+          <g transform="rotate(-12 65 60)">
+            <rect x="65" y="19" width="15" height="41" rx="2.5" className="fill-sheet stroke-edge/70" strokeWidth="1.5" />
+            <line x1="69" y1="27" x2="76" y2="27" className="stroke-edge/60" strokeWidth="1.5" strokeLinecap="round" />
+          </g>
+          <line x1="8" y1="61" x2="88" y2="61" className="stroke-line" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+        <h2 className="text-xl font-bold tracking-[-0.02em] text-ink">
+          {t("shelf.emptyTitle")}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted text-balance">
+          {t("shelf.emptyBody")}
+        </p>
+        <button
+          type="button"
+          className={cn(btn.primary, "mt-6 px-5")}
+          onClick={onDiscover}
+          data-empty-discover
+        >
+          {t("shelf.findBooks")}
+          <ArrowRight className="nudge-x size-4" aria-hidden />
+        </button>
+        {onGuide ? (
+          <button
+            type="button"
+            className="mt-2 inline-flex min-h-10 items-center px-3 text-sm text-faint hover:text-ink"
+            onClick={onGuide}
+            data-empty-guide
+          >
+            {t("shelf.emptyGuide")}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -760,6 +789,7 @@ export function Shelf({
   onOpen,
   onNotebook,
   onAddList,
+  onGuide,
 }: {
   books: Book[];
   words: VocabEntry[];
@@ -770,6 +800,7 @@ export function Shelf({
   onOpen: (bookId: string) => void;
   onNotebook: (bookId: string) => void;
   onAddList: (bookId: string | null) => void;
+  onGuide?: () => void;
 }) {
   const { t } = useT();
   const covers = useCovers(books);
@@ -940,7 +971,7 @@ export function Shelf({
       {!ready || (books.length === 0 && (installingClassics || syncing)) ? (
         <ShelfSkeleton />
       ) : books.length === 0 ? (
-        <EmptyShelf onDiscover={() => navigate({ kind: "discover" })} />
+        <EmptyShelf onDiscover={() => navigate({ kind: "discover" })} onGuide={onGuide} />
       ) : liveBooks.length === 0 ? null : (
         <>
           {waitingRows.length > 0 || step ? (

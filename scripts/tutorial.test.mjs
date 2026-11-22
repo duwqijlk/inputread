@@ -59,13 +59,16 @@ test("every animated picture has a still last frame with reduced motion", () => 
   assert.doesNotMatch(art, /Owl|owl/);
 });
 
-test("both dialogs share one frame whose height and buttons do not move from step to step", () => {
+test("both dialogs share one frame whose height stays steady and first-step button is full width", () => {
   const frame = read("src/components/step-dialog.tsx");
   // Every step's text sits in the same grid cell; only the current one is visible.
   assert.match(frame, /"step-text col-start-1 row-start-1 grid content-start gap-1",\s*index !== step && "invisible opacity-0"/);
-  // One button row on every step: a square Back (kept, invisible, on the first) and one main button.
-  assert.match(frame, /grid-cols-\[2\.75rem_1fr\]/);
-  assert.match(frame, /step === 0 && "invisible"/);
+  // First step gives the main button full width (no blank left gap); later steps pair a square Back button beside it.
+  assert.match(frame, /step > 0 \? "grid-cols-\[2\.75rem_1fr\]" : "grid-cols-1"/);
+  assert.doesNotMatch(frame, /step === 0 && "invisible"/);
+  const tut = read("src/components/tutorial-dialog.tsx");
+  assert.match(tut, /finish=\{\{ label: t\("tutorial\.s5Go"\), onClick: hide, data: "data-tutorial-done" \}\}/, "last step closes without jumping");
+  assert.doesNotMatch(tut, /navigate\(/, "tutorial finish does not force navigation");
   for (const file of ["src/components/tutorial-dialog.tsx", "src/components/feedback-tip-dialog.tsx"]) {
     const body = read(file);
     assert.match(body, /<StepDialog/, `${file} uses the shared frame`);

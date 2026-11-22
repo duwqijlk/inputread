@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { compareSeriesPlace } from "@/lib/discover-rails";
 import { resolveAgainst } from "@/lib/packs";
-import { navigate } from "@/lib/router";
-import { STARTER_SERIES, useDiscoverIntent, useTutorial } from "@/lib/tutorial";
+import { STARTER_SERIES, useTutorial } from "@/lib/tutorial";
 import { loadWordListCatalog, WORD_LIST_CATALOG_URL } from "@/lib/word-list-catalog";
 import { BookCover } from "@/components/book-cover";
 import { ArtDiscover, ArtEpub, ArtTapWord, ArtWordList } from "@/components/tutorial-art";
@@ -66,26 +65,21 @@ function StarterCovers() {
 /**
  * How this reader works, in five animated steps: every book has its own word list, so a book is
  * found in Discover, paired with the reader's own EPUB, and read by tapping words. The last step
- * recommends the Magic Tree House series and its button opens it in Discover. Shown once on an
- * empty shelf (src/lib/tutorial.ts) and from Settings; the shelf itself stays one line of text.
+ * suggests starting with the Magic Tree House series and closes the dialog without navigating away.
+ * Shown once on an empty shelf (src/lib/tutorial.ts) and from Settings or the empty-shelf link.
  * The frame (step-dialog.tsx) is shared with the feedback tip.
  */
 export default function TutorialDialog() {
   const { t } = useT();
   const open = useTutorial((state) => state.open);
   const hide = useTutorial((state) => state.hide);
-  const seeSeries = () => {
-    hide();
-    useDiscoverIntent.getState().openSeries(STARTER_SERIES);
-    navigate({ kind: "discover", category: "novel" });
-  };
   return (
     <StepDialog
       name="tutorial"
       title={t("tutorial.title")}
       open={open}
       onClose={hide}
-      finish={{ label: t("tutorial.s5Go"), onClick: seeSeries, data: "data-tutorial-series" }}
+      finish={{ label: t("tutorial.s5Go"), onClick: hide, data: "data-tutorial-done" }}
       steps={[
         { heading: t("tutorial.s1Title"), body: t("tutorial.s1Body"), art: <ArtWordList label={t("tutorial.s1Title")} tag={t("tutorial.tagList")} /> },
         { heading: t("tutorial.s2Title"), body: t("tutorial.s2Body"), art: <ArtDiscover label={t("tutorial.s2Title")} tag={t("tutorial.tagAdded")} /> },
