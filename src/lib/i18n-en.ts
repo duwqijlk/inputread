@@ -437,7 +437,6 @@ export const en = {
   "shelf.infoAvailability": "Availability",
   "shelf.infoLanguage": "Language note",
   "shelf.lowMatch": "Low word-list match: {n}%",
-  "shelf.menuAddList": "Add word list",
   "shelf.menuEdit": "Edit title",
   "shelf.sampleNotebook": "Sample notebook",
   "rename.title": "Edit title",
@@ -644,7 +643,6 @@ export const en = {
   "settings.pronunciationHelp":
     "Try this accent first for words and phrases. UK and US card buttons always play their labeled accent.",
   "settings.langTitle": "Language",
-  "settings.guide": "How to make a book pack",
 
   /* ---- account */
   "account.manage": "Account",
@@ -860,8 +858,6 @@ export const en = {
   "err.packListEmpty": "The word list in this pack is empty.",
   "err.bookGone": "This book is not on your shelf any more.",
   "err.openFailed": "This EPUB cannot be opened.",
-  "err.listAddFailed": "The word list could not be added.",
-  "err.listUnreadable": "This file could not be read. Please try to choose it again.",
   "err.bookAddFailed": "This book could not be added.",
   "err.libraryMissing": "The private library does not have this book's file yet.",
   "err.shelfOpen": "Could not open the shelf",
@@ -869,62 +865,10 @@ export const en = {
   "err.storageNo": "This browser cannot save books on your device.",
   "err.storagePrivate":
     "This browser cannot save books right now. It may be in private mode, or site data may be turned off. Your books will be lost when you refresh.{detail}",
-  "msg.listAdded": "Word list added: {words}{multi}{kept}.",
-  "msg.listMulti": ", {n} with more than one meaning",
-  "msg.listKept.one": ". {n} old meaning was kept",
-  "msg.listKept.other": ". {n} old meanings were kept",
-  "msg.nonEnglish.one":
-    "{n} word uses letters that are not English. They will be shown as you wrote them. This reader is made for English-only meanings.",
-  "msg.nonEnglish.other":
-    "{n} words use letters that are not English. They will be shown as you wrote them. This reader is made for English-only meanings.",
-  "plan.titleMismatch":
-    "This list says it is for “{listTitle}”, but the book is “{bookTitle}”. Check that it is the right book.",
-  "plan.chapterMismatch":
-    "The list was written for a book with {listChapters} chapters, but this copy has {bookChapters}. Chapter numbers will be ignored. Only the context text will be used to find the right meaning.",
-  "plan.missingPlaces":
-    "{missing} of {checked} places could not be found in this book. Those words will show their main meaning there.",
-  "plan.missingNotes":
-    "{missing} of {checked} paragraph or sentence notes do not match the text of this book. The reader will only show a note when its context text is found in the paragraph.",
   "plan.spineKey": 'spine.merge key "{name}" does not match a spine item in this book.',
   "plan.spineTarget": 'spine.merge target "{name}" does not match a spine item in this book.',
   "plan.spineIdle":
     'spine.merge key "{name}" matches a spine item but nothing is merged into or from it.',
-
-  /* ---- add word list dialog */
-  "wl.addTitle": "Add a word list",
-  "wl.badTitle": "This word list cannot be used yet",
-  "wl.bookNotAdded":
-    "The book “{name}” was not added yet. Fix the word list, then choose the book and the list again.",
-  "wl.nothingChanged": "Nothing was changed. Please fix these problems in the file:",
-  "wl.englishNote": "The problem messages come from the checking tool. They are in English.",
-  "wl.close": "Close",
-  "wl.chooseAnother": "Choose another file",
-  "wl.cancel": "Cancel",
-  "wl.adding": "Adding…",
-  "wl.replaceAndAdd": "Replace and add",
-  "wl.add": "Add word list",
-  "wl.found.one": "{n} word found",
-  "wl.found.other": "{n} words found",
-  "wl.foundLine": "{found}{extra}.",
-  "wl.foundExtra": ", with {extra}",
-  "wl.extraMeanings.one": "{n} extra meaning",
-  "wl.extraMeanings.other": "{n} extra meanings",
-  "wl.which": "Which book is this list for?",
-  "wl.choose": "Choose a book…",
-  "wl.forBook": "For the book: {title}",
-  "wl.overlap.one": "{n} word is already in this book",
-  "wl.overlap.other": "{n} words are already in this book",
-  "wl.modeAdd": "Add only new words",
-  "wl.modeAddHelp.one": "Keep the {keep} meanings that are there. Add {n} new word.",
-  "wl.modeAddHelp.other": "Keep the {keep} meanings that are there. Add {n} new words.",
-  "wl.modeReplace": "Replace",
-  "wl.modeReplaceHelp":
-    "Use the meanings from this file for all {n} words. Words that are not in the file stay as they are.",
-  "wl.forExample": "For example: {list}",
-  "wl.allNew": "All {n} words are new to this book.",
-
-  /* ---- book pack kit (the page at /kit/) */
-  "guide.fullGuideLink": "Book pack kit (for AI)",
 
   /* ---- reader */
   "reader.missingTitle": "This device does not have the book file",
@@ -1005,8 +949,7 @@ export const en = {
   "card.inThisLine": "In this sentence",
   "card.watchOut": "Watch out",
   "card.noMeaning": "No meaning for this word in this book yet.",
-  "card.noList":
-    "This book has no word list yet. On the shelf, open the book’s menu and choose Add word list.",
+  "card.noList": "This book does not have a word list yet.",
   "card.coined": "The author made up this word.",
   "card.plain": "Meaning",
   "card.sentenceFrom": "Sentence from the book",
@@ -1199,7 +1142,7 @@ export const en = {
   "rv.nextCard": "Next",
   "rv.think": "First, think about what this word means in the sentence",
   "shelf.emptyTitle": "Your shelf is empty",
-  "shelf.emptyBody": "Pick a public-domain classic in Discover, or pair your own EPUB with a word list.",
+  "shelf.emptyBody": "Explore Discover and pick an English book to add to your shelf.",
   "shelf.emptyGuide": "How it works",
   "shelf.findBooks": "Browse Discover",
   "src.chapterN": "Chapter {n}",

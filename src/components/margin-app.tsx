@@ -16,7 +16,7 @@ import { canAddBooks, askToSignIn } from "@/lib/can-add";
 import { useProgress } from "@/lib/progress-store";
 import { useQuotes } from "@/lib/quote-store";
 import { useFocusMode } from "@/lib/focus-mode";
-import { tr, trn, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { applyTheme, usePrefs } from "@/lib/reader-prefs";
 import type { VocabEntry } from "@/lib/vocab-model";
 import { markVocabHydrated, normalizeWord, useVocab } from "@/lib/vocab-store";
@@ -24,7 +24,6 @@ import { finishPendingRemoval, useShelfRemove } from "@/lib/shelf-remove";
 import { SpineWarningList } from "@/components/spine-warnings";
 import { btn, cn } from "@/components/ui";
 import type { SpineNameWarning } from "@/lib/epub";
-import type { ListFlow } from "@/components/word-list";
 import { SiteNotice } from "@/components/site-notice";
 import { canonicalPath, DEFAULT_ROUTE, menuOf, navigate, pathNeedsRedirect, useRoute, type Route } from "@/lib/router";
 import { repairShelf } from "@/lib/shelf-repair";
@@ -82,7 +81,6 @@ const AdminPage = lazy(() => import("@/components/admin-page").then((m) => ({ de
 const OwnEpubDialog = lazy(() => import("@/components/own-epub-dialog").then((m) => ({ default: m.OwnEpubDialog })));
 const ReaderScreen = lazy(() => import("@/components/reader").then((m) => ({ default: m.ReaderScreen })));
 const ReviewScreen = lazy(() => import("@/components/review").then((m) => ({ default: m.ReviewScreen })));
-const WordListDialog = lazy(() => import("@/components/word-list").then((m) => ({ default: m.WordListDialog })));
 const TutorialDialog = lazy(() => import("@/components/tutorial-dialog"));
 const FeedbackTipDialog = lazy(() => import("@/components/feedback-tip-dialog"));
 const QuoteFlowDialog = lazy(() => import("@/components/quote-flow"));
@@ -121,12 +119,7 @@ export function MarginApp() {
   const avatar = useAccount((state) => state.avatar);
   const screen: Screen = useRoute();
   const [epubFor, setEpubFor] = useState<string | null>(null);
-  const [importError, setImportError] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
-  const listRef = useRef<HTMLInputElement>(null);
-  const listTarget = useRef<string | null>(null);
-  const [listFlow, setListFlow] = useState<ListFlow | null>(null);
-  const [notes, setNotes] = useState<string[]>([]);
   const [spineWarnings, setSpineWarnings] = useState<SpineNameWarning[]>([]);
   const [listsWaiting, setListsWaiting] = useState(0);
   const dismissListsRef = useRef<() => void>(() => setListsWaiting(0));
@@ -327,33 +320,6 @@ export function MarginApp() {
     }
   }, [ready, books, screen]);
 
-  function clearMessages() {
-    setNotes([]);
-    setImportError(null);
-    setSpineWarnings([]);
-  }
-
-  /**
-   * A word list (.json) for a book already on the shelf, from the book-menu picker. Books
-   * themselves are added only on Discover (download, or the own-EPUB dialog of a word-list card).
-   */
-  async function takeListFile(file: File | undefined) {
-    if (!ready || !file) return;
-    clearMessages();
-    try {
-      const { readGlossaryFile } = await import("@/lib/glossary-import");
-      const check = await readGlossaryFile(file);
-      setListFlow({ fileName: file.name, check, bookId: listTarget.current });
-    } catch {
-      setImportError(t("err.listUnreadable"));
-    }
-  }
-
-  async function openListPicker(bookId: string | null) {
-    listTarget.current = bookId;
-    listRef.current?.click();
-  }
-
   /** Open the own-EPUB dialog. Importing the reader's own e-book completes an add: it needs the account too. */
   async function askForEpub(bookId: string) {
     if (!canAddBooks(useAccount.getState().phase)) {
@@ -522,21 +488,6 @@ export function MarginApp() {
         !bare && "max-sm:pb-[calc(3.75rem+env(safe-area-inset-bottom))]",
       )}
     >
-      {/* The only file input of the app: a word list (.json) for a book that is already on the shelf.
-          Books themselves are added only on Discover. */}
-      <input
-        ref={listRef}
-        id="list-file"
-        className="sr-only"
-        type="file"
-        accept=".json,application/json"
-        tabIndex={-1}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          void takeListFile(file);
-        }}
-      />
       {spineWarnings.length > 0 ? (
         <div className="pointer-events-none fixed inset-x-0 top-16 z-40 px-4">
           <div className="pointer-events-auto mx-auto max-w-6xl">
@@ -623,11 +574,6 @@ export function MarginApp() {
 
       {bare ? null : (
         <div className="mx-auto grid max-w-6xl gap-2 px-4 pt-4 empty:hidden sm:px-6">
-          {importError ? (
-            <Banner tone="warn" onClose={() => setImportError(null)}>
-              {importError}
-            </Banner>
-          ) : null}
           {listsWaiting > 0 && screen.kind !== "shelf" ? (
             <Banner tone="good" onClose={dismissListsWaiting} data-lists-waiting>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -640,15 +586,6 @@ export function MarginApp() {
                   {t("msg.listsGo")}
                 </button>
               </span>
-            </Banner>
-          ) : null}
-          {notes.length > 0 ? (
-            <Banner tone="good" onClose={() => setNotes([])}>
-              <ul className="grid gap-0.5">
-                {notes.map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
             </Banner>
           ) : null}
           {storageWarning ? <Banner tone="warn">{storageWarning}</Banner> : null}
@@ -719,7 +656,6 @@ export function MarginApp() {
               onOpen={(bookId) => void openBook(bookId)}
               storedIds={storedIds}
               onNotebook={(bookId) => setScreen({ kind: "words", bookId })}
-              onAddList={(bookId) => void openListPicker(bookId)}
               onGuide={() => useTutorial.getState().show()}
             />
           )}
@@ -747,36 +683,8 @@ export function MarginApp() {
         {accountMounted ? <AccountDialog /> : null}
         <ShelfToastHost onViewShelf={() => setScreen({ kind: "shelf" })} aboveTabs={!reading} />
       </Suspense>
-      <Suspense fallback={null}>
-        {listFlow ? (
-          <WordListDialog
-            flow={listFlow}
-            books={orderedBooks
-              .filter((book) => book.source === "epub")
-              .map((book) => ({ id: book.id, title: book.title }))}
-            onClose={() => setListFlow(null)}
-            onPickAnother={(bookId) => {
-              setListFlow(null);
-              void openListPicker(bookId);
-            }}
-            onDone={(_bookId, result, extra) => {
-              setListFlow(null);
-              setNotes([listAddedNote(result), ...extra]);
-            }}
-          />
-        ) : null}
-      </Suspense>
     </div>
   );
-}
-
-/** "Word list added: 3 words, 1 with more than one meaning. 2 old meanings were kept." */
-function listAddedNote(result: { written: number; multi: number; kept: number }): string {
-  return tr("msg.listAdded", {
-    words: trn("count.word", result.written),
-    multi: result.multi > 0 ? tr("msg.listMulti", { n: result.multi }) : "",
-    kept: result.kept > 0 ? trn("msg.listKept", result.kept) : "",
-  });
 }
 
 function Banner({

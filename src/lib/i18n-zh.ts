@@ -439,7 +439,6 @@ export const zh: Record<Key, string> = {
   "shelf.infoAvailability": "提供情况",
   "shelf.infoLanguage": "语言提示",
   "shelf.lowMatch": "词表匹配较低：{n}%",
-  "shelf.menuAddList": "添加词表",
   "shelf.menuEdit": "修改书名",
   "shelf.sampleNotebook": "示例生词本",
   "rename.title": "修改书名",
@@ -642,7 +641,6 @@ export const zh: Record<Key, string> = {
   "settings.pronunciationHelp":
     "单词和短语优先尝试所选口音。词卡上的英音、美音按钮仍播放各自标注的口音。",
   "settings.langTitle": "语言",
-  "settings.guide": "怎样做图书包",
 
   /* ---- account */
   "account.manage": "账号",
@@ -845,8 +843,6 @@ export const zh: Record<Key, string> = {
   "err.packListEmpty": "这个图书包里的词表是空的。",
   "err.bookGone": "这本书已经不在你的书架上了。",
   "err.openFailed": "这本 EPUB 打不开。",
-  "err.listAddFailed": "词表添加不了。",
-  "err.listUnreadable": "这个文件读不出来，请重新选一次。",
   "err.bookAddFailed": "这本书添加不了。",
   "err.libraryMissing": "书库里还没有这本书的文件。",
   "err.shelfOpen": "打不开书架",
@@ -854,60 +850,10 @@ export const zh: Record<Key, string> = {
   "err.storageNo": "这个浏览器不能把书保存在你的设备上。",
   "err.storagePrivate":
     "这个浏览器现在不能保存书。可能是在隐私模式，或者关闭了网站数据。刷新页面后你的书会消失。{detail}",
-  "msg.listAdded": "词表已添加：{words}{multi}{kept}。",
-  "msg.listMulti": "，其中 {n} 个有不止一个意思",
-  "msg.listKept.one": "。原来的 {n} 个意思保留了",
-  "msg.listKept.other": "。原来的 {n} 个意思保留了",
-  "msg.nonEnglish.one":
-    "有 {n} 个单词用了非英文的文字，会照你写的样子显示。这个阅读器是为英文解释设计的。",
-  "msg.nonEnglish.other":
-    "有 {n} 个单词用了非英文的文字，会照你写的样子显示。这个阅读器是为英文解释设计的。",
-  "plan.titleMismatch":
-    "这个词表说它是给《{listTitle}》做的，但这本书是《{bookTitle}》。请确认没有选错书。",
-  "plan.chapterMismatch":
-    "这个词表是按 {listChapters} 章的书做的，但你这本书有 {bookChapters} 章。章节号会被忽略，只用上下文文字来找正确的意思。",
-  "plan.missingPlaces":
-    "{checked} 个位置中有 {missing} 个在这本书里找不到。这些词在那里会显示主要意思。",
-  "plan.missingNotes":
-    "{checked} 条段落或句子帮助中有 {missing} 条和这本书的文字对不上。只有在段落里找到上下文文字时，阅读器才会显示帮助。",
   "plan.spineKey": "spine.merge 的文件名“{name}”对不上这本书里的任何一个文件。",
   "plan.spineTarget": "spine.merge 要接到的文件“{name}”对不上这本书里的任何一个文件。",
   "plan.spineIdle":
     "spine.merge 的文件名“{name}”对得上这本书里的一个文件，可是没有文字并进去，也没有文字从它并出来。",
-
-  /* ---- add word list dialog */
-  "wl.addTitle": "添加词表",
-  "wl.badTitle": "这个词表暂时用不了",
-  "wl.bookNotAdded": "书《{name}》还没有添加。请先改好词表，再重新选择这本书和词表。",
-  "wl.nothingChanged": "什么都没有改变。请修改文件里的这些问题：",
-  "wl.englishNote": "问题说明来自检查工具，是英文的。",
-  "wl.close": "关闭",
-  "wl.chooseAnother": "重新选择文件",
-  "wl.cancel": "取消",
-  "wl.adding": "正在添加…",
-  "wl.replaceAndAdd": "替换并添加",
-  "wl.add": "添加词表",
-  "wl.found.one": "找到 {n} 个单词",
-  "wl.found.other": "找到 {n} 个单词",
-  "wl.foundLine": "{found}{extra}。",
-  "wl.foundExtra": "，另有 {extra}",
-  "wl.extraMeanings.one": "{n} 个额外的意思",
-  "wl.extraMeanings.other": "{n} 个额外的意思",
-  "wl.which": "这个词表是给哪本书的？",
-  "wl.choose": "选择一本书…",
-  "wl.forBook": "对应的书：{title}",
-  "wl.overlap.one": "有 {n} 个单词这本书里已经有了",
-  "wl.overlap.other": "有 {n} 个单词这本书里已经有了",
-  "wl.modeAdd": "只添加新单词",
-  "wl.modeAddHelp.one": "保留已有的 {keep} 个解释，再添加 {n} 个新单词。",
-  "wl.modeAddHelp.other": "保留已有的 {keep} 个解释，再添加 {n} 个新单词。",
-  "wl.modeReplace": "替换",
-  "wl.modeReplaceHelp": "{n} 个单词都改用这个文件里的解释。文件里没有的单词不变。",
-  "wl.forExample": "例如：{list}",
-  "wl.allNew": "这 {n} 个单词对这本书来说都是新的。",
-
-  /* ---- book pack kit (the page at /kit/) */
-  "guide.fullGuideLink": "图书包工具包（给 AI 用）",
 
   /* ---- reader */
   "reader.missingTitle": "这台设备上还没有这本书的文件",
@@ -988,7 +934,7 @@ export const zh: Record<Key, string> = {
   "card.inThisLine": "在这句里指",
   "card.watchOut": "熟词提醒",
   "card.noMeaning": "这本书里还没有这个词的解释。",
-  "card.noList": "这本书还没有词表。请在书架上打开这本书的菜单，选“添加词表”。",
+  "card.noList": "这本书暂时还没有词表。",
   "card.coined": "这是作者自己编出来的词。",
   "card.plain": "意思",
   "card.sentenceFrom": "书中的句子",
@@ -1177,7 +1123,7 @@ export const zh: Record<Key, string> = {
   "rv.nextCard": "下一个",
   "rv.think": "先想一想，这个词在句子里是什么意思",
   "shelf.emptyTitle": "书架还是空的",
-  "shelf.emptyBody": "去「发现」挑一本公版书，或给自己的 EPUB 配上词表。",
+  "shelf.emptyBody": "去「发现」逛逛，挑一本想读的英文书加入书架。",
   "shelf.emptyGuide": "查看使用说明",
   "shelf.findBooks": "去发现挑一本书",
   "src.chapterN": "第 {n} 章",

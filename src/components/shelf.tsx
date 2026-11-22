@@ -7,7 +7,6 @@ import {
   ChevronRight,
   CheckCircle2,
   Cloud,
-  FileJson,
   FilePlus2,
   Info,
   MoreVertical,
@@ -468,7 +467,6 @@ function BookCard({
   updating,
   onOpen,
   onNotebook,
-  onAddList,
   onRename,
   onUpdate,
   phoneMenu,
@@ -482,7 +480,6 @@ function BookCard({
   updating: boolean;
   onOpen: () => void;
   onNotebook: () => void;
-  onAddList: () => void;
   onRename: () => void;
   onUpdate: () => void;
   /** On a phone the menu opens on a second tap. A long press does not open it. */
@@ -687,12 +684,6 @@ function BookCard({
                     </span>
                   ) : null}
                 </Menu.Item>
-                {book.source === "epub" ? (
-                  <Menu.Item className={menuItem} onSelect={onAddList}>
-                    <FileJson className="size-4" aria-hidden />
-                    {t("shelf.menuAddList")}
-                  </Menu.Item>
-                ) : null}
                 <Menu.Item
                   className={menuItem}
                   onSelect={() => setBookFinished(book.id, !finished)}
@@ -788,7 +779,6 @@ export function Shelf({
   storedIds,
   onOpen,
   onNotebook,
-  onAddList,
   onGuide,
 }: {
   books: Book[];
@@ -799,7 +789,6 @@ export function Shelf({
   storedIds: Set<string> | null;
   onOpen: (bookId: string) => void;
   onNotebook: (bookId: string) => void;
-  onAddList: (bookId: string | null) => void;
   onGuide?: () => void;
 }) {
   const { t } = useT();
@@ -934,7 +923,6 @@ export function Shelf({
       updating={updatingId === row.book.id}
       onOpen={() => onOpen(row.book.id)}
       onNotebook={() => onNotebook(row.book.id)}
-      onAddList={() => onAddList(row.book.id)}
       onRename={() => setRenaming(row.book)}
       onUpdate={() => updateBook(row.book.id)}
       phoneMenu={phoneMenu}

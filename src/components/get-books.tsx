@@ -1,9 +1,8 @@
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { panel, Segmented } from "@/components/ui";
 import { usePrefs } from "@/lib/reader-prefs";
 import { LanguageSwitch } from "@/components/language";
-import { guideUrl } from "@/lib/guide";
 import { useTutorialList, useTutorialNews } from "@/lib/tutorial";
 import { NewTag } from "@/components/tutorial-tab";
 
@@ -70,10 +69,6 @@ export function AccountPreferences({ onDismiss, only }: { onDismiss: () => void;
             </span>
             <ChevronRight className={panel.rowIcon} aria-hidden />
           </button>
-          <a className={panel.row} href={guideUrl()} target="_blank" rel="noopener" data-guide-link>
-            <span className={panel.rowLabel}>{t("settings.guide")}</span>
-            <ExternalLink className={panel.rowIcon} aria-hidden />
-          </a>
         </div>
       </section>
       )}

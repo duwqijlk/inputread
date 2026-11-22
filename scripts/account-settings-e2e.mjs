@@ -61,7 +61,7 @@ async function accountState(page) {
 }
 
 const GENERAL_HOOKS = ['data-settings-language', 'data-settings-pronunciation'];
-const HELP_HOOKS = ['data-settings-tutorial', 'data-guide-link'];
+const HELP_HOOKS = ['data-settings-tutorial'];
 
 /**
  * The preferences block in the open Account. `groups` says which sections it holds:
@@ -83,12 +83,7 @@ async function assertPreferences(page, locale, groups = ['general', 'help']) {
   }
   assert.deepEqual(await prefs.locator('section').evaluateAll(els => els.map(el => el.getAttribute('aria-label'))),
     groups.map(group => labels[locale](`settings.${group}`)), `sections: ${groups.join(', ')}`);
-  if (groups.includes('help')) {
-    const guide = prefs.locator('[data-guide-link]');
-    assert.ok(await guide.getAttribute('href'), 'guide has a real destination');
-    assert.equal(await guide.getAttribute('target'), '_blank');
-    assert.ok((await guide.getAttribute('rel')).split(/\s+/).includes('noopener'));
-  }
+  assert.equal(await prefs.locator('[data-guide-link]').count(), 0, 'book-pack guide link removed');
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'no horizontal Account overflow');
   return prefs;
 }

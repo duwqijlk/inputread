@@ -153,7 +153,7 @@ const { BookCard } = loadComponent(`${shelfSource}\nexport { BookCard };`, {
 const card = (extra = {}, props = {}) => renderToStaticMarkup(React.createElement(BookCard, {
   row: { book: book(extra), fraction: 0, words: 4, due: 3 }, classic: true, fileHere: true,
   offer: null, updating: false, phoneMenu: false,
-  onOpen: () => {}, onNotebook: () => {}, onAddList: () => {}, onRename: () => {}, onUpdate: () => {}, ...props,
+  onOpen: () => {}, onNotebook: () => {}, onRename: () => {}, onUpdate: () => {}, ...props,
 }));
 
 test("a finished book shows the badge and the menu offers to take the mark away; the progress bar stays", () => {
