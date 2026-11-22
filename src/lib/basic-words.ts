@@ -157,7 +157,8 @@ export function outsideBasic(
   while (m) {
     const word = m[0];
     const before = text.slice(0, m.index).replace(/["'\u201c\u201d\u2018\u2019(\s]+$/, "");
-    const startsSentence = before === "" || /[.!?:;]$/.test(before);
+    const startsSentence =
+      before === "" || (/[.!?:;]$/.test(before) && !/\b(?:Mr|Mrs|Ms|Dr|St|Prof)\.$/i.test(before));
     const capital = /^[A-Z]/.test(word);
     const lower = word.toLowerCase().replace(/\u2019/g, "'");
     const stripped = lower.replace(/'(s|ll|re|d|ve|m|t)$/, "");

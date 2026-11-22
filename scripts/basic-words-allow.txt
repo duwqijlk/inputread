@@ -168,3 +168,33 @@ wing
 metre metres kilometre kilometres centimetre centimetres millimetre millimetres kilogram kilograms gram grams litre litres
 # Grammar words used in meanings ("A verb that ...")
 adverb adjective noun verb tense participle plural singular pronoun preposition
+
+# Everyday A1-A2 concrete daily-life words (weather, clothes, home, food, school, family, animals,
+# simple actions, numbers, and plain non-jargon writing words) shared by check-definition-words.mjs
+# and validate-glossary.mjs so plain-English mirrors and paragraph guides stay natural instead of
+# using awkward circumlocutions ("cold box" for fridge, "bed cover" for blanket).
+snow rainy windy cloudy sunny storm umbrella
+jacket boot glove scarf sweater pocket wallet backpack purse
+stair hallway yard fence gate garage balcony closet
+couch sofa shelf blanket pillow carpet rug mirror lamp candle flashlight
+cookie fridge trash plate bottle jar basket snack sandwich fork cake soup apple banana
+scissors ticket bell clock lock wheel bench
+homework playground sidewalk elevator notebook pencil chalk desk gym sentence paragraph comma quote dash
+uncle aunt cousin grandma grandpa neighbor neighbour thief
+beard cheek chin thumb paw feather fur horn claw
+seagull owl wolf deer duck frog bee ant spider whale shark
+whisper yell sigh cheer grin stare grab peek glance shiver nod wave clap hug kiss
+climb crawl slip spill pour bake boil fry chop sweep wipe fold tie dig knock bark roar hurry
+blew blown bit bitten shook shaken sang sung dug swept swollen froze frozen
+nervous confused bored calm scary mess messy dirty neat wooden plain
+thirty forty fifty sixty seventy eighty ninety
+tone hint warn link repeat contrast compare highlight delay flip rush skip habit shock formal rhyme poem pun
+
+# Audited Chinese Primary + Grade-7 core everyday vocabulary & universal defining words
+# (completes the web-frequency Top 2000 gaps once and for all — zero rare/B2+ literary words).
+anybody autumn badminton basketball bathroom bedroom beside bicycle bike blackboard breakfast bye candy cap chopsticks classmate classroom cloud cook countryside cow cute delicious doll eighteen elephant eleven eraser exam excuse false favourite fifteen fourteen goodbye grandfather grandmother gray grey hamburger hiking hobby juice kitchen knife lesson monkey mum nineteen noodle noodles nurse orange paint panda parent pen pet piano pink potato pupil purple rice schoolbag scientist seventeen sheep shirt sixteen skirt sock supermarket supper swim swam swum taxi thirsty thirteen thursday tidy tiger tomato tooth toy trousers tuesday tv twelfth twelve twenty vacation vegetable vegetables wash wednesday zoo
+actor actress arrive awful balloon baseball bat bean beef belt blind blond blonde bookcase bookstore boring branch brush butterfly campfire carrot cartoon cave celebrate chess chocolate cinema circle collect comic contest curly customer describe diary dictionary dinosaur dollar drum eagle eighth emperor encourage everyday explore factory fill flag fog foggy freezing giraffe goat goose grandchild grandparent grape greet guitar handsome height helmet hen hike housework hunter instrument jeans jog kite kitten knee lazy leaf lend lent lick lightning lion lit magic magical mark mat math meal menu merry mud musical musician neighborhood neighbourhood newspaper ninth noisy onion pancake pants parrot passenger peak peanut pear penguin picnic pilot pizza porridge postcard praise prepare pretend puppy puzzle quilt relax riddle robot routine salad salt seldom shadow shine shone skate ski skill sled sleepy snowman snowy soccer spell spicy squirrel stormy strawberry strict subway succeed summary sunglasses sunlight sunrise sunshine swan symbol tape telephone temperature tennis tent tenth theatre trick trunk turtle twin ugly uniform violin visitor volleyball waitress wardrobe watermelon weekday whiteboard zero
+usual ordinary exact detail familiar opposite odd honest bother solve harm suppose invite chapter reader mask whenever hide hid hidden refuse remind introduce invent shift cream tear tears joyful playful narrator
+# Concrete everyday defining nouns, actions & descriptors surfaced by live middle-grade testing
+# (prevents forced circumlocutions like "orange fruit" for pumpkin or "wet with heat" for sweat).
+aloud annoyed annoying attend attended attending attic awake belief beliefs belong belonged belonging bone bones briefly childhood complain complained complaining costume costumes cruel dot dots downstairs fairy fairies forth frame frames gently halloween hang hung hanging inch inches internet item items lap lift lifted lifting lip listener listeners loose measure measured measuring mood moods object objects online pause paused pausing pile piles pipe pipes pirate pirates planet planets pumpkin pumpkins pure purely rapid rapidly repair repaired repairing robe robes row rows ruler rulers scar scars shrink shrank shrunk silent silently smell smelled smells soldier soldiers sore split splitting steady strap straps sweat sweated sweating task tasks theme themes topic topics truck trucks upstairs waist

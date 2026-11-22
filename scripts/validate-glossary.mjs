@@ -24,13 +24,17 @@
  *                     this is also the default for glossary.json files inside packs/)
  * Exit code: 0 = fine (warnings allowed), 1 = problems found, 2 = wrong usage.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadAppModules, readBook } from "./lib/app-modules.mjs";
 
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const asJson = args.includes("--json");
 const quiet = args.includes("--quiet");
+const strictBasic = args.includes("--strict");
 const files = args.filter((a) => !a.startsWith("--"));
 const bundled = args.includes("--bundled") || files.some((f) => /(^|[\\/])packs[\\/]/.test(f));
 const epubPath = files.find((f) => /\.epub$/i.test(f));
@@ -92,8 +96,19 @@ if (result.ok && result.file && epubPath) {
 
 if (result.ok && result.file) {
   const file = result.file;
+  const allowFile = join(ROOT, "scripts", "basic-words-allow.txt");
+  const extra = new Set(
+    existsSync(allowFile) && !strictBasic
+      ? readFileSync(allowFile, "utf8")
+          .split(/\r?\n/)
+          .filter((line) => line.trim() && !line.trim().startsWith("#"))
+          .flatMap((line) => line.trim().split(/\s+/))
+          .filter(Boolean)
+          .map((w) => w.toLowerCase())
+      : [],
+  );
   const words = (label, text, allow = []) => {
-    const bad = basic.outsideBasic(text ?? "", allow);
+    const bad = basic.outsideBasic(text ?? "", allow, extra);
     if (bad.length) warnings.push(`${label} uses words outside the basic list: ${bad.join(", ")}.`);
   };
   (file.paragraphs ?? []).forEach((p, i) => {

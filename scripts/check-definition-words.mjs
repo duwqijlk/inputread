@@ -33,7 +33,12 @@ const { basic } = await loadAppModules();
 const allowFile = join(ROOT, "scripts", "basic-words-allow.txt");
 const extra = new Set(
   existsSync(allowFile) && !flag("--strict")
-    ? readFileSync(allowFile, "utf8").split(/\s+/).filter((w) => w && !w.startsWith("#")).map((w) => w.toLowerCase())
+    ? readFileSync(allowFile, "utf8")
+        .split(/\r?\n/)
+        .filter((line) => line.trim() && !line.trim().startsWith("#"))
+        .flatMap((line) => line.trim().split(/\s+/))
+        .filter(Boolean)
+        .map((w) => w.toLowerCase())
     : [],
 );
 
