@@ -48,20 +48,21 @@ test("the continue card shows on phones too and has no Lexile; list cards show n
   assert.match(read("src/components/discover-browse.tsx"), /\.\.\.\(lexile \? \[\{ label: t\("browse\.fact\.level"\)/, "Lexile tile only when there is a measure");
 });
 
-test("phone continue words sit below the author with a short label; desktop keeps its action", () => {
+test("phone continue card keeps a slim progress bar in the right column and non-wrapping words beside Keep reading; desktop keeps its ring and action", () => {
   const shelf = read("src/components/shelf.tsx");
   const hero = shelf.slice(shelf.indexOf("function ContinueCard("), shelf.indexOf("function ShelfSkeleton("));
-  const phone = hero.indexOf('data-continue-words="phone"');
-  assert.ok(phone > hero.indexOf("{book.author}"));
-  assert.ok(phone < hero.indexOf("data-continue-progress"));
-  assert.match(hero, /sm:hidden[^]*?data-continue-words="phone"/);
-  assert.match(hero, /shelf\.bookWordsShort/);
-  assert.match(hero, /sm:inline-flex[^]*?data-continue-words="desktop"/);
+  assert.match(hero, /grid-cols-\[5\.5rem_minmax\(0,1fr\)\]/, "compact phone cover leaves room for long book titles");
+  assert.match(hero, /text-\[1\.25rem\][^"]*break-words[^"]*\[-webkit-line-clamp:3\]/, "phone title scales down, wraps long words safely, and shows up to 3 lines");
   const phoneMeta = hero.slice(hero.indexOf("data-continue-phone-meta"), hero.indexOf("{offer ?"));
-  assert.match(phoneMeta, /ProgressRing compact/);
-  assert.match(phoneMeta, /ml-auto/);
-  assert.match(hero, /justify-between[^]*?data-continue-phone-meta/);
+  assert.match(phoneMeta, /<ProgressBar/, "phone progress uses a slim 2px progress bar instead of squeezing a ring beside words");
+  assert.doesNotMatch(phoneMeta, /ProgressRing/, "no compact ring in the narrow phone right column");
+  assert.doesNotMatch(phoneMeta, /data-continue-words/, "saved words link moved out of the narrow phone right column");
   assert.doesNotMatch(phoneMeta, /shelf\.chapterOf|shelf\.chaptersLeft|shelf\.readAgo/);
+  const actionRow = hero.slice(hero.indexOf("data-continue-open"));
+  assert.match(actionRow, /whitespace-nowrap[^]*?data-continue-words="phone"/, "phone saved words link never stacks vertically character-by-character");
+  assert.match(actionRow, /sm:hidden[^]*?data-continue-words="phone"/);
+  assert.match(actionRow, /shelf\.bookWordsShort/);
+  assert.match(actionRow, /sm:inline-flex[^]*?data-continue-words="desktop"/);
   assert.match(hero, /hidden items-center gap-3\.5 sm:flex[^]*?data-continue-progress/);
   const en = read("src/lib/i18n-en.ts");
   assert.match(en, /"shelf\.bookWordsShort\.one": "\{n\} saved word"/);

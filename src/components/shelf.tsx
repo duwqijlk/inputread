@@ -232,8 +232,10 @@ function RenameDialog({ book, onClose }: { book: Book | null; onClose: () => voi
 /**
  * The shelf's hero (design system ContinueReading): the book being read, on a ground in its own
  * colour (src/lib/cover-tone.ts). The cover stands like a book (page edges, a shadow in the book's
- * colour), the title in Literata, a reading ring with the chapter, then "Keep reading" and the words
- * saved from this book. On a phone the words and ring sit under the author, with only Keep reading below.
+ * colour), the title in Literata, a reading ring with the chapter on desktop, then "Keep reading"
+ * and the words saved from this book. On a phone the right column focuses on title, author and a
+ * slim 2px progress bar, while Keep reading and the non-wrapping saved-words link share the full-width
+ * action row below (wrapping as whole items on very narrow screens).
  */
 function ContinueCard({
   row,
@@ -260,10 +262,11 @@ function ContinueCard({
   const started = Boolean(progress && progress.updatedAt > 0 && fraction > 0);
   const chapters = progress?.chapters ?? 0;
   const left = progress ? Math.max(0, chapters - (progress.chapter + 1)) : 0;
+  const pct = Math.round(fraction * 100);
   return (
     <section
       aria-label={t("shelf.continueReading")}
-      className="tone-ground grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-6 gap-y-4 rounded-2xl p-5 shadow-hero sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-11 sm:gap-y-3 sm:px-11 sm:py-9"
+      className="tone-ground grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3.5 rounded-2xl p-4 shadow-hero sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-11 sm:gap-y-3 sm:px-11 sm:py-9"
       style={tone}
       data-continue-card
     >
@@ -277,42 +280,37 @@ function ContinueCard({
           <BookCover title={book.title} author={book.author} cover={cover} look={look} />
         </button>
       </div>
-      <div className="grid min-w-0 content-end gap-1.5 sm:gap-2">
-        <p className="flex items-center gap-2 text-[0.8125rem] font-bold text-[var(--book-deep)]">
-          <span className="size-1.5 rounded-full bg-current" aria-hidden />
-          {started ? t("shelf.continueReading") : t("shelf.startReading")}
+      <div className="grid min-w-0 content-center gap-1 sm:content-end sm:gap-2">
+        <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--book-deep)] sm:gap-2 sm:text-[0.8125rem]">
+          <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden />
+          <span className="truncate">{started ? t("shelf.continueReading") : t("shelf.startReading")}</span>
         </p>
         <h2
-          className="font-display text-[1.875rem] leading-[1.1] font-bold tracking-[-0.015em] text-ink sm:text-[2.5rem] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden"
+          className="font-display text-[1.25rem] leading-[1.2] font-bold tracking-[-0.015em] text-ink break-words [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:3] overflow-hidden sm:text-[2.5rem] sm:leading-[1.1] sm:[-webkit-line-clamp:2]"
           lang="en"
         >
           {book.title}
         </h2>
         {book.author ? (
-          <p className="truncate text-[0.9375rem] text-muted" lang="en">
+          <p className="truncate text-[0.8125rem] text-muted sm:text-[0.9375rem]" lang="en">
             {book.author}
           </p>
         ) : null}
-        {row.words > 0 || started ? (
-          <div className="flex min-w-0 items-center justify-between gap-3 sm:hidden" data-continue-phone-meta>
-            {row.words > 0 ? (
-              <button
-                type="button"
-                className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 text-left text-sm font-bold text-accent hover:underline hover:underline-offset-4"
-                onClick={onNotebook}
-                aria-label={tn("shelf.bookWords", row.words)}
-                data-continue-words="phone"
-              >
-                {tn("shelf.bookWordsShort", row.words)}
-                <ChevronRight className="size-4 shrink-0" aria-hidden />
-              </button>
-            ) : null}
-            {started ? (
-              <span className="ml-auto">
-                <ProgressRing compact value={fraction} label={t("shelf.readPct", { n: Math.round(fraction * 100) })} />
-              </span>
-            ) : null}
+        {started ? (
+          <div className="mt-1 flex min-w-0 items-center gap-2 sm:hidden" data-continue-phone-meta>
+            <ProgressBar
+              value={fraction}
+              label={t("shelf.readPct", { n: pct })}
+              className="flex-1 bg-ink/[0.14]"
+            />
+            <span className="shrink-0 text-xs font-bold tabular-nums text-muted" aria-hidden>
+              {pct}%
+            </span>
           </div>
+        ) : chapters > 0 ? (
+          <p className="mt-0.5 text-xs font-semibold text-muted sm:hidden" data-continue-phone-meta>
+            {tn("shelf.chaptersTotal", chapters)}
+          </p>
         ) : null}
         {offer ? (
           <BookTags>
@@ -323,7 +321,7 @@ function ContinueCard({
       <div className="col-span-2 grid gap-3.5 sm:col-span-1 sm:col-start-2 sm:content-start">
         {started && progress ? (
           <div className="hidden items-center gap-3.5 sm:flex" data-continue-progress>
-            <ProgressRing value={fraction} label={t("shelf.readPct", { n: Math.round(fraction * 100) })} />
+            <ProgressRing value={fraction} label={t("shelf.readPct", { n: pct })} />
             <div className="grid gap-0.5">
               <b className="text-[0.9375rem] font-bold tabular-nums">
                 {t("shelf.chapterOf", { n: progress.chapter + 1, total: chapters })}
@@ -338,19 +336,36 @@ function ContinueCard({
         ) : chapters > 0 ? (
           <p className="hidden text-[0.9375rem] font-bold sm:block">{tn("shelf.chaptersTotal", chapters)}</p>
         ) : null}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <button type="button" className={cn(btn.primary, "flex-[1_0_auto] px-6 sm:flex-none")} onClick={onOpen} data-continue-open>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <button
+            type="button"
+            className={cn(btn.primary, "flex-[1_0_auto] px-5 sm:flex-none sm:px-6")}
+            onClick={onOpen}
+            data-continue-open
+          >
             {started ? t("shelf.continue") : t("shelf.start")}
           </button>
           {row.words > 0 ? (
             <button
               type="button"
-              className="hidden min-h-11 items-center gap-1 px-1.5 text-[0.9375rem] font-bold text-accent hover:underline hover:underline-offset-4 sm:inline-flex"
+              className="inline-flex min-h-11 shrink-0 items-center gap-0.5 whitespace-nowrap px-1 text-sm font-bold text-accent hover:underline hover:underline-offset-4 sm:hidden"
+              onClick={onNotebook}
+              aria-label={tn("shelf.bookWords", row.words)}
+              data-continue-words="phone"
+            >
+              {tn("shelf.bookWordsShort", row.words)}
+              <ChevronRight className="size-4 shrink-0" aria-hidden />
+            </button>
+          ) : null}
+          {row.words > 0 ? (
+            <button
+              type="button"
+              className="hidden min-h-11 items-center gap-1 whitespace-nowrap px-1.5 text-[0.9375rem] font-bold text-accent hover:underline hover:underline-offset-4 sm:inline-flex"
               onClick={onNotebook}
               data-continue-words="desktop"
             >
               {tn("shelf.bookWords", row.words)}
-              <ChevronRight className="size-4" aria-hidden />
+              <ChevronRight className="size-4 shrink-0" aria-hidden />
             </button>
           ) : null}
         </div>
@@ -363,7 +378,7 @@ function ContinueCard({
 function ShelfSkeleton() {
   return (
     <div className="grid gap-6 sm:gap-8" aria-busy="true">
-      <div className="h-56 animate-pulse rounded-2xl bg-sheet sm:h-72" />
+      <div className="h-52 animate-pulse rounded-2xl bg-sheet sm:h-72" />
       <div className={bookCardGrid}>
         {Array.from({ length: 6 }, (_, index) => (
           <div key={index} className="grid gap-2">

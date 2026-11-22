@@ -677,6 +677,7 @@ export function ProgressBar({
   label?: string;
 }) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  const hasBg = Boolean(className && /\bbg-/.test(className));
   return (
     <div
       role="progressbar"
@@ -684,7 +685,7 @@ export function ProgressBar({
       aria-valuemax={100}
       aria-valuenow={pct}
       aria-label={label}
-      className={cn("h-0.5 overflow-hidden bg-line", className)}
+      className={cn("h-0.5 overflow-hidden", !hasBg && "bg-line", className)}
     >
       <div
         className="h-full bg-accent transition-[width] duration-300"

@@ -55,7 +55,7 @@ test("Discover tabs and the weekly quota wrap instead of overlapping; the quota 
 
 test("button text never wraps; the continue button and the detail's main button keep their width", () => {
   assert.match(read("src/components/ui.tsx"), /gap-2 whitespace-nowrap rounded px-4/);
-  assert.match(read("src/components/shelf.tsx"), /btn\.primary, "flex-\[1_0_auto\] px-6 sm:flex-none"/);
+  assert.match(read("src/components/shelf.tsx"), /btn\.primary, "flex-\[1_0_auto\] px-5 sm:flex-none sm:px-6"/);
   const discover = read("src/components/discover-browse.tsx");
   const actions = discover.match(/className="([^"]+)" data-detail-actions/)?.[1].split(/\s+/) ?? [];
   for (const name of ["flex", "flex-wrap", "items-center"]) assert.ok(actions.includes(name), name);
@@ -74,9 +74,9 @@ test("the book detail shows the Lexile measure as a number with a smaller L, not
   assert.match(discover, /<small className="ml-px text-\[0\.55em\] font-bold">L<\/small>/);
 });
 
-test("v37: on a phone the featured book and the continue card give the cover more room and 20px padding", () => {
+test("v37+: on a phone the featured book keeps 20px padding while the continue card uses a compact cover for full titles", () => {
   assert.match(read("src/components/discover-browse.tsx"), /grid-cols-\[6\.5rem_minmax\(0,1fr\)\] items-center gap-x-\[22px\] gap-y-3 rounded-2xl p-5/);
-  assert.match(read("src/components/shelf.tsx"), /grid-cols-\[7rem_minmax\(0,1fr\)\] items-center gap-x-6 gap-y-4 rounded-2xl p-5/);
+  assert.match(read("src/components/shelf.tsx"), /grid-cols-\[5\.5rem_minmax\(0,1fr\)\] items-center gap-x-4 gap-y-3\.5 rounded-2xl p-4/);
 });
 
 // v38-v44: three depth levels, the cover glow, the share card's seal and footer.
