@@ -62,13 +62,15 @@ test("desktop detail fits its content (no reserved height left empty), bounded b
   assert.match(browse, /max-h-\[88dvh\]/, "phone sheet keeps its existing height constraint");
 });
 
-test("detail actions follow the author inside the cover header, not the bottom of the description", () => {
+test("detail actions stay in the balanced cover header while maintainer credits sit inline below the word-list stats", () => {
   const detail = browse.slice(browse.indexOf("export function BookDetail("));
   const author = detail.indexOf("{row.author}");
   const actions = detail.indexOf("data-detail-actions");
-  const credits = detail.indexOf("<BookMaintainerList");
   const blurb = detail.indexOf("data-detail-blurb");
-  assert.ok(author < actions && actions < credits && credits < blurb);
+  const facts = detail.indexOf("data-detail-facts");
+  const credits = detail.indexOf("<BookMaintainerList");
+  const desc = detail.indexOf("<Dialog.Description");
+  assert.ok(author < actions && actions < blurb && blurb < facts && facts < credits && credits < desc);
   assert.equal((detail.match(/data-detail-actions/g) ?? []).length, 1);
   assert.doesNotMatch(detail, /sm:min-w-48/);
 });

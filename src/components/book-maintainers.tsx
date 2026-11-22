@@ -58,9 +58,9 @@ export function BookMaintainers({ bookRef, className }: { bookRef: string; class
 }
 
 /**
- * The same readers in the book's detail sheet, with their names: "Maintained by", the faces and
- * nicknames of the three who helped most, and how many more. The file keeps three per book, so a
- * longer list is a count, not more names.
+ * The readers who helped maintain this book's word list, shown as one quiet inline strip beneath
+ * the book's word/phrase/note counts in BookDetail: label, up to three 18px faces with nicknames,
+ * and how many more ("+5", "99+").
  */
 export function BookMaintainerList({ bookRef }: { bookRef: string }) {
   const { t } = useT();
@@ -73,17 +73,21 @@ export function BookMaintainerList({ bookRef }: { bookRef: string }) {
     .filter((person): person is NonNullable<typeof person> => Boolean(person));
   const more = moreLabel(book.count, faces.length);
   return (
-    <section className="grid gap-1.5" aria-label={t("maintainers.title")} data-detail-maintainers={book.count}>
-      <h3 className="text-xs font-semibold text-muted">{t("maintainers.title")}</h3>
-      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+    <section
+      className="-mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-muted"
+      aria-label={t("maintainers.title")}
+      data-detail-maintainers={book.count}
+    >
+      <h3 className="shrink-0 font-medium text-faint">{t("maintainers.title")}</h3>
+      <ul className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         {faces.map((person) => (
-          <li key={person.id} className="flex min-w-0 max-w-full items-center gap-1.5 text-sm">
-            <Avatar id={person.id} name={person.name} version={person.avatar} size={22} />
+          <li key={person.id} className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-xs font-medium text-ink/85">
+            <Avatar id={person.id} name={person.name} version={person.avatar} size={18} />
             <span className="truncate">{person.name || t("card.creditAnon")}</span>
           </li>
         ))}
         {more ? (
-          <li className="text-sm font-semibold tabular-nums text-muted" data-maintainers-more>
+          <li className="text-xs font-semibold tabular-nums text-faint" data-maintainers-more>
             {more}
           </li>
         ) : null}

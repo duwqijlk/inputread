@@ -528,11 +528,43 @@ export function BookDetail({
                   >
                     {row.title}
                   </Dialog.Title>
-                  <p className="text-[0.9375rem] text-muted" lang="en">
-                    {row.author}
-                  </p>
+                  <div className="flex flex-col gap-0.5 text-[0.9375rem] text-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1.5">
+                    <p lang="en">{row.author}</p>
+                    {row.series ? (
+                      <>
+                        {row.author ? <span className="hidden text-faint sm:inline" aria-hidden>·</span> : null}
+                        {onOpenSeries ? (
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-0.5 text-left text-sm text-muted hover:text-accent hover:underline hover:underline-offset-4"
+                            onClick={() => onOpenSeries(row.series)}
+                            aria-label={t("browse.openSeries", { name: row.series })}
+                            data-detail-series
+                          >
+                            <span lang="en">{row.series}</span>
+                            {row.seriesNumber ? ` · ${t("browse.bookNumber", { n: row.seriesNumber })}` : ""}
+                            <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+                          </button>
+                        ) : (
+                          <span className="text-sm text-muted" data-detail-series>
+                            <span lang="en">{row.series}</span>
+                            {row.seriesNumber ? ` · ${t("browse.bookNumber", { n: row.seriesNumber })}` : ""}
+                          </span>
+                        )}
+                      </>
+                    ) : null}
+                  </div>
+                  {genres.length > 0 ? (
+                    <ul className="flex flex-wrap gap-1.5 pt-0.5 text-xs" aria-label={t("browse.genreLabel")} data-detail-genres>
+                      {genres.map((genre) => (
+                        <li key={genre} className="rounded-full bg-ink/[0.06] px-2.5 py-0.5 font-medium text-ink/75" data-detail-genre={genre}>
+                          {t(`genre.${genre}`)}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
-                <div className="col-span-2 grid min-w-0 content-start gap-2.5 sm:col-span-1 sm:col-start-2">
+                <div className="col-span-2 grid min-w-0 content-start gap-2.5 sm:col-span-1 sm:col-start-2 sm:self-end">
                   {/* Whole buttons wrap to the next line when they do not fit; their text never wraps (English
                       labels run about twice as long as Chinese ones). */}
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:flex-nowrap" data-detail-actions>
@@ -585,37 +617,6 @@ export function BookDetail({
                     ) : null}
                     <ShareBookLink id={row.id} title={row.title} />
                   </div>
-                  <BookMaintainerList bookRef={rowCatalogRef(row)} />
-                  {row.series ? (
-                    onOpenSeries ? (
-                      <button
-                        type="button"
-                        className="inline-flex w-fit items-center gap-0.5 text-left text-sm text-muted hover:text-accent hover:underline hover:underline-offset-4"
-                        onClick={() => onOpenSeries(row.series)}
-                        aria-label={t("browse.openSeries", { name: row.series })}
-                        data-detail-series
-                      >
-                        <span lang="en">{row.series}</span>
-                        {row.seriesNumber ? ` · ${t("browse.bookNumber", { n: row.seriesNumber })}` : ""}
-                        <ChevronRight className="size-3.5 shrink-0" aria-hidden />
-                      </button>
-                    ) : (
-                      <p className="text-sm text-muted" data-detail-series>
-                        <span lang="en">{row.series}</span>
-                        {row.seriesNumber
-                          ? ` · ${t("browse.bookNumber", { n: row.seriesNumber })}`
-                          : ""}
-                      </p>
-                    )
-                  ) : null}
-                  {genres.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-muted" data-detail-genres>
-                      <span>{t("browse.genreLabel")}</span>
-                      <ul className="flex flex-wrap gap-x-2 gap-y-1" aria-label={t("browse.genreLabel")}>
-                        {genres.map((genre) => <li key={genre} className="rounded-full bg-ink/[0.06] px-2.5 py-0.5 font-medium text-ink/75" data-detail-genre={genre}>{t(`genre.${genre}`)}</li>)}
-                      </ul>
-                    </div>
-                  ) : null}
                 </div>
               </div>
 
@@ -669,6 +670,8 @@ export function BookDetail({
                   </div>
                 ))}
               </dl>
+
+              <BookMaintainerList bookRef={rowCatalogRef(row)} />
 
               <Dialog.Description className="text-sm leading-6 text-muted">
                 {row.kind === "classic" ? t("browse.classicNote") : t("browse.listNote")}
