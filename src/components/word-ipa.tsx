@@ -80,6 +80,8 @@ export function WordIpa({
     return () => { current = false; };
   }, [word, also, phrase]);
   const state = phrase ? ({ word, status: "missing" } as LoadState) : loaded.word === word ? loaded : initial(word, also);
+  // Speak the displayed word itself unless an explicit fallback (`surface`) rescued a truncated key.
+  const speakText = also && state.status === "ready" && state.result ? state.result.word : word;
   return (
     <section className="word-ipa grid min-w-0 gap-1" aria-label={t("ipa.title")} aria-busy={state.status === "loading" || undefined} data-word-ipa data-ipa-word={word} data-ipa-status={state.status} data-phrase-audio={phrase || undefined}>
       <div className="word-ipa-values">
@@ -107,7 +109,7 @@ export function WordIpa({
                   <span className="word-ipa-speak-slot" />
                 </span>
               ) : (
-                <SpeakButton text={state.status === "ready" && state.result ? state.result.word : word} accent={locale}>
+                <SpeakButton text={speakText} accent={locale}>
                   {content}
                 </SpeakButton>
               )}

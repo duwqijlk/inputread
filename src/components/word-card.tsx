@@ -233,6 +233,7 @@ export function WordCard({
   const [standardResult, setStandardResult] = useState<{ at: string; value: DictionaryLookup | null } | null>(null);
   const activePhrase = targetMode === "phrase" ? phrase : null;
   const target = activePhrase?.key ?? state.key;
+  const displayedWord = activePhrase ? activePhrase.key : state.surface;
   const targetMeaning = activePhrase ? activePhrase.entry.meaning : state.meaning;
   const targetPos = (
     activePhrase ? activePhrase.entry.pos : state.status === "ready" ? state.pos : ""
@@ -483,11 +484,11 @@ export function WordCard({
             <h2
               className={cn(
                 "min-w-0 font-display leading-tight font-bold tracking-[-0.025em] break-words text-ink",
-                target.length > 14 ? "text-[1.6rem]" : "text-[1.85rem]",
+                displayedWord.length > 14 ? "text-[1.6rem]" : "text-[1.85rem]",
               )}
               lang="en"
             >
-              {activePhrase ? target : state.surface}
+              {displayedWord}
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-1" data-word-actions>
@@ -559,13 +560,13 @@ export function WordCard({
               data-look-target="word"
               lang="en"
             >
-              {state.key}
+              {state.surface}
             </button>
           </div>
         ) : null}
         {!localIpaVersion && !activePhrase ? (
           <div className="mt-2 flex min-w-0 items-center gap-3" data-word-tools>
-            <SpeakButton text={target} compact className="shrink-0" />
+            <SpeakButton text={state.surface} compact className="shrink-0" />
           </div>
         ) : null}
       </div>
@@ -600,10 +601,10 @@ export function WordCard({
           ) : localIpaVersion ? (
             // Drawn from the first frame, also while the phrase check runs, so the card keeps its
             // height: the IPA used to appear a beat later and push the meaning down under the finger.
+            // Query and speak the exact tapped surface spelling (not its glossary lemma).
             <WordIpa
-              key={`${selectionId}:${state.key}`}
-              word={state.key}
-              surface={state.surface}
+              key={`${selectionId}:${state.surface}`}
+              word={state.surface}
               pending={phrasePending}
             />
           ) : null}

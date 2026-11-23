@@ -61,6 +61,7 @@ const CHAPTERS = [
 const GLOSS = {
   lantern: { pos: "noun", meaning: "a light you can carry", whyHard: "A less common word." },
   window: { pos: "noun", meaning: "glass you look through", whyHard: "Common, but useful." },
+  walk: { pos: "verb", meaning: "to move along on foot", whyHard: "A common verb.", forms: ["walked"] },
 };
 const PHRASES = {
   "lantern seller": { meaning: "a person who sells lanterns", pos: "phrase" },
@@ -206,6 +207,9 @@ await page.evaluate(
   async ({ chapters, glossary, phrases, book, locale }) => {
     if (localStorage.getItem("cibian-notebook-v1")) throw new Error("Expected isolated fixture storage");
     localStorage.setItem("cibian-locale-v1", locale);
+    localStorage.setItem("cibian-tutorial-v1", "seen");
+    localStorage.setItem("cibian-feedback-tip-v1", "seen");
+    localStorage.setItem("cibian-quote-tip-v1", "seen");
     const now = Date.now();
     localStorage.setItem(
       "cibian-notebook-v1",
@@ -475,6 +479,46 @@ check(
   "an accented word reaches the service whole",
   accented.audios[0] ? new URL(accented.audios[0].src).searchParams.get("word") : "nothing",
 );
+
+// 7. an inflected surface form speaks the clicked word itself ("walked"), never its lemma ("walk")
+await reset();
+await page.locator('[role=button][data-word="walked"]').first().click();
+await page.waitForTimeout(700);
+const inflected = await heard();
+check(
+  inflected.audios.length === 1
+    && new URL(inflected.audios[0].src).searchParams.get("word") === "walked",
+  "a tap on an inflected word pronounces the clicked surface word, not its lemma",
+  inflected.audios[0] ? new URL(inflected.audios[0].src).searchParams.get("word") : "nothing",
+);
+const walkedIpa = page.locator('[data-word-ipa][data-ipa-word="walked"]');
+if (await walkedIpa.count()) {
+  await walkedIpa.locator('xpath=self::*[@data-ipa-status="ready"]').waitFor();
+  for (const accent of ["UK", "US"]) {
+    await reset();
+    await walkedIpa.locator(`[data-speak-accent="${accent}"]`).click();
+    await page.waitForTimeout(300);
+    const explicit = await heard();
+    check(
+      explicit.audios.length === 1
+        && new URL(explicit.audios[0].src).searchParams.get("word") === "walked"
+        && new URL(explicit.audios[0].src).searchParams.get("accent") === accent.toLowerCase(),
+      `inflected word ${accent} speaker pronounces the clicked surface word, not its lemma`,
+      explicit.audios[0] ? new URL(explicit.audios[0].src).searchParams.get("word") : "nothing",
+    );
+  }
+} else {
+  await reset();
+  await page.locator('[data-word-header] [data-speak]').first().click();
+  await page.waitForTimeout(300);
+  const explicit = await heard();
+  check(
+    explicit.audios.length === 1
+      && new URL(explicit.audios[0].src).searchParams.get("word") === "walked",
+    "inflected word generic speaker pronounces the clicked surface word, not its lemma",
+    explicit.audios[0] ? new URL(explicit.audios[0].src).searchParams.get("word") : "nothing",
+  );
+}
 
 // Optional IPA is absent from the normal build. Never silently skip a broken enabled build:
 // a mounted IPA region must become ready; CI can require the feature explicitly with this flag.

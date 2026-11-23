@@ -1749,9 +1749,10 @@ export function ReaderScreen({
       block: Math.max(0, blockAt),
       positionParagraphs: positionChapter?.texts ?? [],
     });
-    // One voice per tap. The card's own lookup (`findPhrase`) speaks later only when this list
-    // did not know the phrase, and it compares against `spoken.current` so nothing says it twice.
-    const saying = phraseNow ? phraseNow.key : resolveKey(surface) || surface;
+    // One voice per tap. Speak the exact tapped word (not its dictionary lemma); phrases speak the
+    // matched phrase entry shown on the card header. The card's own lookup (`findPhrase`) speaks
+    // later only when this list did not know the phrase, comparing against `spoken.current`.
+    const saying = phraseNow ? phraseNow.key : surface;
     spoken.current = saying;
     speakEnglish(saying);
   }

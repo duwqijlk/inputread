@@ -476,13 +476,15 @@ async function ordinary(spec) {
         await probe.check(`${word} close`);
       } finally { await probe.stop(); }
     }
-    // A surface form belongs to the BOOK card: IPA must not query "books".
+    // A tapped surface form ("books") keeps its own displayed title, IPA, and pronunciation (never its lemma "book").
     await position(page, anchor(page, 'books'));
     const probe = await stability(page);
     try {
-      await open(page, 'books', { key: 'book', reposition: false });
-      await checkReadings(page, 'book', { probe });
-      await probe.check('surface books -> displayed book');
+      await open(page, 'books', { key: 'books', reposition: false });
+      await checkReadings(page, 'books', { probe });
+      await accentPlay(page, 'UK', 'books', 'pointer', { probe });
+      await accentPlay(page, 'US', 'books', 'pointer', { probe });
+      await probe.check('surface books -> displayed & spoken books');
       await close(page);
       await probe.check('surface form close');
     } finally { await probe.stop(); }

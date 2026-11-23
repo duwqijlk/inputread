@@ -140,6 +140,9 @@ export async function seed(page, { locale, theme, phrases = false, layoutWord = 
       words: [], log: {},
     } }));
     localStorage.setItem('cibian-locale-v1', locale);
+    localStorage.setItem('cibian-tutorial-v1', 'seen');
+    localStorage.setItem('cibian-feedback-tip-v1', 'seen');
+    localStorage.setItem('cibian-quote-tip-v1', 'seen');
     localStorage.setItem('cibian-prefs-v1', JSON.stringify({ version: 0, state: {
       theme, font: 'literata', size: 20, leading: 1.8, width: 'medium', column: 39, focus: false, paging: false,
     } }));
