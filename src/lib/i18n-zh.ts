@@ -433,6 +433,8 @@ export const zh: Record<Key, string> = {
   "shelf.infoMatchNote":
     "这个已保存的百分比不代表版本已验证。记录为 100% 也可能是因为没有可对照的片段。",
   "shelf.infoDue": "待复习生词",
+  "shelf.infoUpdated": "词典更新",
+  "shelf.infoUpdatedValue": "{year}年{month}月{day}日",
   "shelf.infoFile": "电子书文件",
   "shelf.infoFileHere": "已在这台设备上",
   "shelf.infoNotesOnly": "只有生词本，未附电子书",
@@ -526,6 +528,7 @@ export const zh: Record<Key, string> = {
   "browse.linkCopied": "链接已复制",
   "browse.blurbTitle": "故事简介",
   "browse.isbn": "书号（ISBN）：{isbn}",
+  "browse.dictUpdated": "词典更新于 {year}年{month}月{day}日",
   "list.filter": "筛选",
   "discover.updated": "更新于 {year}年{month}月{day}日",
   "discover.updatedAt": "更新于 {year}年{month}月{day}日 {hour}:{minute}",

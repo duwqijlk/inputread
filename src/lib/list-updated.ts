@@ -13,6 +13,22 @@ export type ListUpdated =
   | { year: string; month: number; day: number }
   | { year: string; month: number; day: number; hour: string; minute: string };
 
+/** i18n keys for months 1..12, paired with `listUpdatedParts(...).month`. */
+export const UPDATED_MONTH_KEYS = [
+  "discover.month.1",
+  "discover.month.2",
+  "discover.month.3",
+  "discover.month.4",
+  "discover.month.5",
+  "discover.month.6",
+  "discover.month.7",
+  "discover.month.8",
+  "discover.month.9",
+  "discover.month.10",
+  "discover.month.11",
+  "discover.month.12",
+] as const;
+
 /** Keep a catalog `updated` value the reader can show. Anything else becomes "". */
 export function readUpdated(value: unknown): string {
   if (typeof value !== "string") return "";

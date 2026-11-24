@@ -431,6 +431,8 @@ export const en = {
   "shelf.infoMatchNote":
     "This saved percentage is not proof of a verified edition. A saved 100% can also mean there were no snippets to compare.",
   "shelf.infoDue": "Words due for review",
+  "shelf.infoUpdated": "Dictionary updated",
+  "shelf.infoUpdatedValue": "{day} {month} {year}",
   "shelf.infoFile": "Book file",
   "shelf.infoFileHere": "On this device",
   "shelf.infoNotesOnly": "Notebook only; no e-book attached",
@@ -524,6 +526,7 @@ export const en = {
   "browse.linkCopied": "Link copied",
   "browse.blurbTitle": "What the story is about",
   "browse.isbn": "ISBN {isbn}",
+  "browse.dictUpdated": "Dictionary updated {day} {month} {year}",
   "list.filter": "Filter",
   "discover.updated": "Updated {day} {month} {year}",
   "discover.updatedAt": "Updated {day} {month} {year}, {hour}:{minute}",

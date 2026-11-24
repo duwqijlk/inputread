@@ -49,8 +49,10 @@ export function ensureClassics(): Promise<void> {
   return once;
 }
 
-type FactSource = {
+export type FactSource = {
   id: string;
+  rev: string;
+  updated: string;
   lexile: string;
   isbn: string;
   series: string;
@@ -59,27 +61,45 @@ type FactSource = {
   oldFashionedReason: string;
 };
 
-/** Copy Lexile, ISBN, series and the old-fashioned flag onto books already on the shelf (no re-download). */
-async function rememberFacts(packs: FactSource[]): Promise<void> {
-  if (packs.length === 0) return;
-  const byPack = new Map(packs.map((pack) => [pack.id, pack]));
-  const records = await listPackRecords();
-  const books = useVocab.getState().books;
-  const pairs: Array<{
+export type CatalogFactPatch = {
+  id: string;
+  lexile?: string;
+  isbn?: string;
+  series?: string;
+  seriesNumber?: number;
+  glossaryUpdated?: string;
+  oldFashioned?: boolean;
+  oldFashionedReason?: string;
+};
+
+/**
+ * Pure diff of catalog facts onto installed shelf books.
+ * `glossaryUpdated` is copied ONLY when the locally installed revision matches the catalog revision,
+ * so an outdated copy on this device never claims a newer catalog update date before the reader updates.
+ */
+export function planCatalogFactUpdates(
+  records: ReadonlyArray<{ packId: string; bookId: string; rev: string }>,
+  books: ReadonlyArray<{
     id: string;
     lexile?: string;
     isbn?: string;
     series?: string;
     seriesNumber?: number;
+    glossaryUpdated?: string;
     oldFashioned?: boolean;
     oldFashionedReason?: string;
-  }> = [];
+  }>,
+  packs: ReadonlyArray<FactSource>,
+): CatalogFactPatch[] {
+  if (packs.length === 0) return [];
+  const byPack = new Map(packs.map((pack) => [pack.id, pack]));
+  const pairs: CatalogFactPatch[] = [];
   for (const record of records) {
     const fact = byPack.get(record.packId);
     if (!fact) continue;
     const book = books.find((item) => item.id === record.bookId);
     if (!book) continue;
-    const pair: (typeof pairs)[number] = { id: book.id };
+    const pair: CatalogFactPatch = { id: book.id };
     let changed = false;
     if (fact.lexile && book.lexile !== fact.lexile) {
       pair.lexile = fact.lexile;
@@ -97,6 +117,10 @@ async function rememberFacts(packs: FactSource[]): Promise<void> {
       pair.seriesNumber = fact.seriesNumber || 0;
       changed = true;
     }
+    if (fact.updated && fact.rev && record.rev === fact.rev && book.glossaryUpdated !== fact.updated) {
+      pair.glossaryUpdated = fact.updated;
+      changed = true;
+    }
     if (
       fact.oldFashioned !== Boolean(book.oldFashioned) ||
       (fact.oldFashioned && (book.oldFashionedReason ?? "") !== fact.oldFashionedReason)
@@ -107,12 +131,22 @@ async function rememberFacts(packs: FactSource[]): Promise<void> {
     }
     if (changed) pairs.push(pair);
   }
+  return pairs;
+}
+
+/** Copy Lexile, ISBN, series, revision-matched updated date and old-fashioned flag onto books already on the shelf. */
+async function rememberFacts(packs: FactSource[]): Promise<void> {
+  if (packs.length === 0) return;
+  const records = await listPackRecords();
+  const pairs = planCatalogFactUpdates(records, useVocab.getState().books, packs);
   if (pairs.length > 0) useVocab.getState().setBookDetails(pairs);
 }
 
 function asFacts(pack: CatalogPack | WordListPack): FactSource {
   return {
     id: pack.id,
+    rev: "rev" in pack ? pack.rev : pack.glossary.sha256.slice(0, 12) || pack.id,
+    updated: pack.updated,
     lexile: pack.lexile,
     isbn: pack.isbn,
     series: pack.series,

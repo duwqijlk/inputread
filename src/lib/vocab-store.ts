@@ -29,6 +29,7 @@ import {
 } from "@/lib/wordbook";
 import { isbnDigits, seriesName, seriesNumber } from "@/lib/book-meta";
 import { lexileMeasure } from "@/lib/lexile";
+import { readUpdated } from "@/lib/list-updated";
 
 /** The sample book saved by an older version had a Chinese title. Rename it to English. */
 const HAS_CJK = new RegExp("[\\u3400-\\u9fff]");
@@ -41,6 +42,7 @@ function englishBook(book: Book): Book {
     typeof book.matchRate === "number" && book.matchRate >= 0 && book.matchRate <= 100
       ? Math.round(book.matchRate)
       : undefined;
+  const glossaryUpdated = readUpdated(book.glossaryUpdated);
   const next: Book = { ...book };
   if (measure) next.lexile = measure;
   else delete next.lexile;
@@ -56,6 +58,8 @@ function englishBook(book: Book): Book {
   }
   if (match === undefined) delete next.matchRate;
   else next.matchRate = match;
+  if (glossaryUpdated) next.glossaryUpdated = glossaryUpdated;
+  else delete next.glossaryUpdated;
   if (next.needsEpub !== true) delete next.needsEpub;
   if (next.source === "epub" || !HAS_CJK.test(`${next.title}${next.author}`)) return next;
   return { ...next, title: DEMO_BOOK_TITLE, author: "Example sentences" };
@@ -122,6 +126,7 @@ type VocabState = {
       series?: string;
       seriesNumber?: number;
       matchRate?: number;
+      glossaryUpdated?: string;
       needsEpub?: boolean;
       source?: Book["source"];
       oldFashioned?: boolean;
@@ -293,6 +298,9 @@ export const useVocab = create<VocabState>()(
             }
             if (pair.matchRate !== undefined && pair.matchRate >= 0 && pair.matchRate <= 100)
               next.matchRate = Math.round(pair.matchRate);
+            const glossaryUpdated =
+              pair.glossaryUpdated !== undefined ? readUpdated(pair.glossaryUpdated) : readUpdated(book.glossaryUpdated);
+            if (glossaryUpdated) next.glossaryUpdated = glossaryUpdated;
             if (pair.needsEpub === true) next.needsEpub = true;
             else if (pair.needsEpub === false) delete next.needsEpub;
             if (pair.oldFashioned === true) {
@@ -641,6 +649,7 @@ export const useVocab = create<VocabState>()(
             "series",
             "seriesNumber",
             "matchRate",
+            "glossaryUpdated",
             "oldFashioned",
             "oldFashionedReason",
           ] as const) {

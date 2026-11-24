@@ -6,6 +6,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { readBookGenres } from "../src/lib/book-genres.ts";
+import { listUpdatedParts, readUpdated, UPDATED_MONTH_KEYS } from "../src/lib/list-updated.ts";
 
 const require = createRequire(import.meta.url);
 const source = readFileSync(new URL("../src/components/discover-browse.tsx", import.meta.url), "utf8");
@@ -27,6 +28,7 @@ const stubs = {
   "@/lib/catalog-id": { catalogRef: (catalog, id) => `${catalog}:${id}` },
   "@/lib/page-meta": { SITE: "https://test.invalid" },
   "@/lib/book-genres": { readBookGenres },
+  "@/lib/list-updated": { listUpdatedParts, readUpdated, UPDATED_MONTH_KEYS },
 };
 const module = { exports: {} };
 const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;

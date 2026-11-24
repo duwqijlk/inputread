@@ -306,3 +306,23 @@ test("appending a sensed occurrence onto a legacy unsensed card via targetCardId
   assert.equal(updated.stage, 4);
   assert.equal(updated.sources.length, 2);
 });
+
+test("setBookDetails stores valid glossaryUpdated stamps and ignores invalid values", () => {
+  reset([]);
+  useVocab.getState().setBookDetails([{ id: home.id, glossaryUpdated: "2026-11-23T21:08:04.303Z" }]);
+  assert.equal(useVocab.getState().books[0].glossaryUpdated, "2026-11-23T21:08:04.303Z");
+
+  // Blank or invalid values do not overwrite a recorded local date.
+  useVocab.getState().setBookDetails([{ id: home.id, glossaryUpdated: "yesterday" }]);
+  assert.equal(useVocab.getState().books[0].glossaryUpdated, "2026-11-23T21:08:04.303Z");
+
+  // A newer valid day updates it cleanly.
+  useVocab.getState().setBookDetails([{ id: home.id, glossaryUpdated: " 2026-11-24 " }]);
+  assert.equal(useVocab.getState().books[0].glossaryUpdated, "2026-11-24");
+
+  // On a book without one, an invalid value is not written at all.
+  const other = { id: "fresh-book", title: "Fresh", author: "Author" };
+  useVocab.setState({ books: [other], words: [] });
+  useVocab.getState().setBookDetails([{ id: other.id, glossaryUpdated: "not-a-date" }]);
+  assert.equal(useVocab.getState().books[0].glossaryUpdated, undefined);
+});

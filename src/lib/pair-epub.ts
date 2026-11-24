@@ -149,5 +149,6 @@ export async function savePaired(preview: PairPreview, options: { targetBookId?:
     isbn: pack.isbn,
     series: pack.series,
     seriesNumber: pack.seriesNumber,
+    glossaryUpdated: pack.updated,
   });
 }

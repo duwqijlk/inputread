@@ -348,6 +348,8 @@ export type InstallInput = {
   isbn?: string;
   series?: string;
   seriesNumber?: number;
+  /** Catalog word-list updated day or ISO instant, or "" */
+  glossaryUpdated?: string;
 };
 
 export type InstallResult = {
@@ -362,6 +364,8 @@ export type InstallResult = {
   isbn: string;
   series: string;
   seriesNumber: number;
+  /** Catalog word-list updated day or ISO instant applied during this install, or "" */
+  glossaryUpdated: string;
 };
 
 /**
@@ -572,15 +576,18 @@ async function installNow(input: InstallInput): Promise<InstallResult> {
     check();
     writing = true;
     let words = 0;
+    let glossaryApplied = false;
     if (input.glossaryText) {
       // A word list the user added to this book by hand is theirs: an update never replaces it.
       const mine = existing
         ? (await loadBookExtras(bookId).catch(() => null))?.source === "custom"
         : false;
-      if (!mine)
+      if (!mine) {
         words = (
           await applyPackGlossary(bookId, input.glossaryText, input.packId, input.rev, input.catalog)
         ).words;
+        glossaryApplied = true;
+      }
     }
     check();
     await savePackRecord({
@@ -604,6 +611,7 @@ async function installNow(input: InstallInput): Promise<InstallResult> {
       isbn: isbnDigits(input.isbn),
       series: series.series,
       seriesNumber: series.seriesNumber,
+      glossaryUpdated: glossaryApplied ? readUpdated(input.glossaryUpdated) : "",
     };
   } catch (reason) {
     if (!existing && bookId) await deleteStoredBook(bookId).catch(() => undefined);
@@ -784,6 +792,7 @@ export async function downloadPack(
       isbn: pack.isbn,
       series: pack.series,
       seriesNumber: pack.seriesNumber,
+      glossaryUpdated: pack.updated,
     });
     onProgress({ stage: "saving", fraction: 1 });
     return result;

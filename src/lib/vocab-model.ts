@@ -35,6 +35,8 @@ export type Book = {
   seriesNumber?: number;
   /** Percent of the word list's snippets found in the reader's own e-book. */
   matchRate?: number;
+  /** When this book's installed word list was last updated in the catalog (day or ISO instant). Local device fact. */
+  glossaryUpdated?: string;
   /** The word list is on the shelf, and the reader still needs to add their own e-book. */
   needsEpub?: boolean;
   /** The English is too old for a beginner. Absent when the book is not flagged. */

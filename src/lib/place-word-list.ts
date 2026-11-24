@@ -32,6 +32,7 @@ function details(pack: WordListPack, needsEpub: boolean) {
     isbn: pack.isbn,
     series: pack.series,
     seriesNumber: pack.seriesNumber,
+    ...(pack.updated ? { glossaryUpdated: pack.updated } : {}),
     ...(needsEpub ? { needsEpub: true } : {}),
     oldFashioned: pack.oldFashioned,
     oldFashionedReason: pack.oldFashionedReason,

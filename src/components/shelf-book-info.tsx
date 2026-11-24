@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useSheetDrag } from "@/components/floating-card";
 import { isbnDigits, readSeries } from "@/lib/book-meta";
 import { useT } from "@/lib/i18n";
+import { listUpdatedParts, readUpdated, UPDATED_MONTH_KEYS } from "@/lib/list-updated";
 import type { Book } from "@/lib/vocab-model";
 import { cn, panel, PanelHandle } from "@/components/ui";
 
@@ -35,6 +36,15 @@ export function ShelfBookInfo({
   const match = typeof book.matchRate === "number" && Number.isFinite(book.matchRate)
     && book.matchRate >= 0 && book.matchRate <= 100 ? book.matchRate : null;
   const hasDue = Number.isFinite(due) && due >= 0;
+  const updatedRaw = readUpdated(book.glossaryUpdated);
+  const updatedParts = updatedRaw ? listUpdatedParts(updatedRaw) : null;
+  const glossaryUpdated = updatedParts
+    ? t("shelf.infoUpdatedValue", {
+        day: updatedParts.day,
+        month: t(UPDATED_MONTH_KEYS[updatedParts.month - 1]),
+        year: updatedParts.year,
+      })
+    : "";
   const reason = book.oldFashionedReason?.trim();
   const fileStatus = book.needsEpub ? t("shelf.needsEpub")
     : book.source === "epub" && fileHere !== null ? t(fileHere ? "shelf.infoFileHere" : "shelf.fileMissing")
@@ -44,6 +54,7 @@ export function ShelfBookInfo({
     book.author.trim() ||
     series.series ||
     match !== null ||
+    glossaryUpdated ||
     fileStatus ||
     classic ||
     isbn ||
@@ -124,6 +135,12 @@ export function ShelfBookInfo({
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-muted">{t("shelf.infoMatchNote")}</p>
                   </dd>
+                </div>
+              ) : null}
+              {glossaryUpdated ? (
+                <div className="py-2.5" data-info-updated={updatedRaw}>
+                  <dt>{t("shelf.infoUpdated")}</dt>
+                  <dd className="tabular-nums">{glossaryUpdated}</dd>
                 </div>
               ) : null}
               {fileStatus ? (

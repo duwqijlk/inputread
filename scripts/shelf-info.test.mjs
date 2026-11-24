@@ -7,6 +7,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { isbnDigits, readSeries } from "../src/lib/book-meta.ts";
+import { listUpdatedParts, readUpdated, UPDATED_MONTH_KEYS } from "../src/lib/list-updated.ts";
 import { en } from "../src/lib/i18n-en.ts";
 
 const require = createRequire(import.meta.url);
@@ -47,6 +48,7 @@ const { ShelfBookInfo } = loadComponent(infoSource, {
   ...shared,
   "@/components/floating-card": { useSheetDrag: () => {} },
   "@/lib/book-meta": { isbnDigits, readSeries },
+  "@/lib/list-updated": { listUpdatedParts, readUpdated, UPDATED_MONTH_KEYS },
 });
 const book = (extra = {}) => ({
   id: "test-book", title: "A Local Book", author: "A Writer", cloth: "cloth",
@@ -63,11 +65,28 @@ test("local info renders title, author, Lexile, series and valid canonical ISBN 
 });
 
 test("absent or blank optional facts produce no empty labeled rows", () => {
-  const html = info({ author: " ", lexile: " ", isbn: "", series: " ", seriesNumber: 2, matchRate: undefined, source: undefined }, { fileHere: null });
-  for (const field of ["author", "series", "lexile", "isbn", "match", "file", "public-domain", "old-fashioned"]) {
+  const html = info({ author: " ", lexile: " ", isbn: "", series: " ", seriesNumber: 2, matchRate: undefined, glossaryUpdated: "", source: undefined }, { fileHere: null });
+  for (const field of ["author", "series", "lexile", "isbn", "match", "updated", "file", "public-domain", "old-fashioned"]) {
     assert.ok(!html.includes(`data-info-${field}=`), field);
   }
   assert.doesNotMatch(html, /Unrated|Copyright|Modern/);
+});
+
+test("dictionary updated row formats a valid day or instant as date-only and omits invalid stamps", () => {
+  const dayHtml = info({ glossaryUpdated: "2026-11-24" });
+  assert.ok(dayHtml.includes('data-info-updated="2026-11-24"'));
+  assert.ok(dayHtml.includes(en["shelf.infoUpdated"]));
+  assert.ok(dayHtml.includes("24 Nov 2026"));
+
+  const rawInstant = "2026-11-23T12:00:00Z";
+  const parts = listUpdatedParts(rawInstant);
+  const expectedDate = `${parts.day} ${en[UPDATED_MONTH_KEYS[parts.month - 1]]} ${parts.year}`;
+  const instantHtml = info({ glossaryUpdated: rawInstant });
+  assert.ok(instantHtml.includes(`<div class="py-2.5" data-info-updated="${rawInstant}"><dt>${en["shelf.infoUpdated"]}</dt><dd class="tabular-nums">${expectedDate}</dd></div>`), "date-only text without clock minutes");
+
+  for (const bad of ["", "yesterday", "2026-02-31", undefined]) {
+    assert.doesNotMatch(info({ glossaryUpdated: bad }), /data-info-updated=/);
+  }
 });
 
 for (const isbn of ["1234567890123", "9780306406158", "0-306-40615-3", "not an ISBN"]) {

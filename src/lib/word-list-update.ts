@@ -183,10 +183,21 @@ async function updateWordListBook(record: PackRecord, pack: WordListPack): Promi
           : tr("lists.matchWarn", { n: check.percent }),
       );
     await applyPackGlossary(record.bookId, text, record.packId, rev, "word-lists");
-    useVocab.getState().setBookDetails([{ id: record.bookId, matchRate: check.percent }]);
+    useVocab.getState().setBookDetails([
+      {
+        id: record.bookId,
+        matchRate: check.percent,
+        ...(pack.updated ? { glossaryUpdated: pack.updated } : {}),
+      },
+    ]);
   }
   if (actions.saveText) await storeWordListText(pack.id, text);
-  if (actions.saveRev) await savePackRecord({ ...record, rev });
+  if (actions.saveRev) {
+    await savePackRecord({ ...record, rev });
+    if (!stored && pack.updated) {
+      useVocab.getState().setBookDetails?.([{ id: record.bookId, glossaryUpdated: pack.updated }]);
+    }
+  }
 }
 
 function markUpdated(packId: string): void {
@@ -273,8 +284,11 @@ export async function updateInstalledBook(bookId: string): Promise<void> {
   const maps = await loadCatalogMaps();
   try {
     const { classic, list } = await catalogTarget(record, extras, maps);
-    if (classic) await downloadPack(classic.url, classic.pack, () => undefined, bookId);
-    else if (list) await updateWordListBook({ ...record, packId: list.id }, list);
+    if (classic) {
+      const result = await downloadPack(classic.url, classic.pack, () => undefined, bookId);
+      const updated = result?.glossaryUpdated ?? classic.pack.updated;
+      if (updated) useVocab.getState().setBookDetails?.([{ id: bookId, glossaryUpdated: updated }]);
+    } else if (list) await updateWordListBook({ ...record, packId: list.id }, list);
     else throw new Error(tr("err.downloadFailed"));
     useListUpdates.getState().clearFailure(`book:${record.bookId}`);
     markUpdated(record.packId);

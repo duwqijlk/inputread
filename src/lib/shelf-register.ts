@@ -25,6 +25,7 @@ export function registerInstalled(
       isbn: result.isbn,
       series: result.series,
       seriesNumber: result.seriesNumber,
+      ...(result.glossaryUpdated ? { glossaryUpdated: result.glossaryUpdated } : {}),
       needsEpub: false,
       source: "epub",
       ...extra,

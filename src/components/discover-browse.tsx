@@ -30,6 +30,7 @@ import { BookMaintainerList } from "@/components/book-maintainers";
 import { catalogRef } from "@/lib/catalog-id";
 import { SITE } from "@/lib/page-meta";
 import { readBookGenres } from "@/lib/book-genres";
+import { listUpdatedParts, readUpdated, UPDATED_MONTH_KEYS } from "@/lib/list-updated";
 
 /** A Lexile measure as a number like the detail's other numbers: "790" with a smaller "L" ("BR100L", "HL600L" keep their prefix). */
 function LexileNumber({ measure }: { measure: string }) {
@@ -455,6 +456,15 @@ export function BookDetail({
   const lexile = model ? lexileMeasure(model.lexile) : "";
   const speech = row?.category === "speech";
   const genres = speech ? [] : readBookGenres(row?.genres);
+  const updatedRaw = readUpdated(row?.updated);
+  const updatedParts = updatedRaw ? listUpdatedParts(updatedRaw) : null;
+  const updatedLabel = updatedParts
+    ? t("browse.dictUpdated", {
+        day: updatedParts.day,
+        month: t(UPDATED_MONTH_KEYS[updatedParts.month - 1]),
+        year: updatedParts.year,
+      })
+    : "";
   const tone = useBookTone(row?.coverUrl, row && speech && !row.coverUrl ? talkCoverTone(row.title, row.author) : undefined);
   // Adding (busy -> on): the main button turns into "Open this book" with a small spring.
   const actionRef = useRef<HTMLButtonElement | null>(null);
@@ -677,9 +687,15 @@ export function BookDetail({
                 {row.kind === "classic" ? t("browse.classicNote") : t("browse.listNote")}
                 {row.oldFashioned ? ` ${t("shelf.oldFashionedNote")}` : ""}
               </Dialog.Description>
-              {row.isbn ? (
-                <p className="-mt-3 text-xs text-muted tabular-nums" data-detail-isbn>
-                  {t("browse.isbn", { isbn: row.isbn })}
+              {row.isbn || updatedLabel ? (
+                <p className="-mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted tabular-nums">
+                  {row.isbn ? (
+                    <span data-detail-isbn>{t("browse.isbn", { isbn: row.isbn })}</span>
+                  ) : null}
+                  {row.isbn && updatedLabel ? <span aria-hidden>·</span> : null}
+                  {updatedLabel ? (
+                    <span data-detail-updated={updatedRaw}>{updatedLabel}</span>
+                  ) : null}
                 </p>
               ) : null}
 
