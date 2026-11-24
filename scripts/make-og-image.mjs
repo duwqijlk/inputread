@@ -53,7 +53,7 @@ body { width: 1200px; height: 630px; background: #ffffff; color: #111513; font-f
 .ipa b { font-family: Atkinson, sans-serif; font-size: 16px; color: #6b726e; margin-right: 8px; }
 .meaning { margin-top: 12px; font-family: Literata, Georgia, serif; font-size: 26px; line-height: 1.45; }
 </style><body>
-<div class="left"><div class="brand"><img src="data:image/svg+xml;base64,${mark}" alt="">inputread</div><div class="headline">${escapeHtml(words.headline)}</div>
+<div class="left"><div class="brand"><img src="data:image/svg+xml;base64,${mark}" alt="">InputRead</div><div class="headline">${escapeHtml(words.headline)}</div>
 <div class="sub">${escapeHtml(words.sub)}</div><div class="line">${escapeHtml(words.line)}</div></div>
 <div class="right"><div class="sheet"><p class="text" lang="en">${sentence}</p>
 <div class="card"><div class="word" lang="en">${escapeHtml(words.word)}</div><div class="ipa"><b>UK</b>${escapeHtml(words.ipa)}</div>

@@ -50,7 +50,7 @@ export function pageMeta(route: Route, hasBookTitle = false): PageMeta {
 
 /** The page this tab landed on and its title, read before anything changes them. */
 const LANDING_PATH = typeof location === "undefined" ? "/" : location.pathname.replace(/\/?$/, "/");
-const LANDING_TITLE = typeof document === "undefined" ? "inputread" : document.title;
+const LANDING_TITLE = typeof document === "undefined" ? "InputRead" : document.title;
 /** The site title: every built page names it, so a tab that landed on a book can go back to it. */
 const HOME_TITLE =
   (typeof document === "undefined" ? null : document.querySelector<HTMLMetaElement>('meta[name="mw-home-title"]')?.content) ||

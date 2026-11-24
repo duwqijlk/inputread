@@ -217,7 +217,7 @@ export const zh: Record<Key, string> = {
   "common.hide": "收起",
   "common.show": "展开",
   "common.inBook": "书中写的是：{word}",
-  "common.brand": "inputread",
+  "common.brand": "InputRead",
   "count.book.one": "{n} 本书",
   "count.book.other": "{n} 本书",
   "count.word.one": "{n} 个单词",
@@ -260,15 +260,15 @@ export const zh: Record<Key, string> = {
   "nav.dueAria": "有 {n} 个词要复习",
 
   /* ---- page titles */
-  "seo.title.discover": "发现英文原著 · inputread 英语阅读器",
-  "seo.title.discoverNovels": "英文原著书籍 · inputread 英语阅读器",
-  "seo.title.discoverSpeeches": "英文演讲 · inputread 英语阅读器",
-  "seo.title.dashboard": "网站数据 · inputread 英语阅读器",
-  "seo.title.words": "生词本 · inputread",
-  "seo.title.review": "复习 · inputread",
-  "seo.title.admin": "管理 · inputread",
-  "seo.title.read": "《{title}》 · inputread 阅读器",
-  "seo.title.reading": "阅读 · inputread",
+  "seo.title.discover": "发现英文原著 · InputRead 英语阅读器",
+  "seo.title.discoverNovels": "英文原著书籍 · InputRead 英语阅读器",
+  "seo.title.discoverSpeeches": "英文演讲 · InputRead 英语阅读器",
+  "seo.title.dashboard": "网站数据 · InputRead 英语阅读器",
+  "seo.title.words": "生词本 · InputRead",
+  "seo.title.review": "复习 · InputRead",
+  "seo.title.admin": "管理 · InputRead",
+  "seo.title.read": "《{title}》 · InputRead 阅读器",
+  "seo.title.reading": "阅读 · InputRead",
 
   /* ---- first-run tutorial */
   "tutorial.title": "怎么用 inputread",

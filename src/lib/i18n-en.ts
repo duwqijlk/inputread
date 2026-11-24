@@ -214,7 +214,7 @@ export const en = {
   "common.hide": "Hide",
   "common.show": "Show",
   "common.inBook": "In the book: {word}",
-  "common.brand": "inputread",
+  "common.brand": "InputRead",
   "count.book.one": "{n} book",
   "count.book.other": "{n} books",
   "count.word.one": "{n} word",
@@ -258,15 +258,15 @@ export const en = {
   "nav.dueAria": "{n} to review",
 
   /* ---- page titles (src/lib/page-meta.ts). The home page keeps the title index.html ships with. */
-  "seo.title.discover": "Discover English books · inputread English reader",
-  "seo.title.discoverNovels": "English books · inputread English reader",
-  "seo.title.discoverSpeeches": "English speeches · inputread English reader",
-  "seo.title.dashboard": "Overview · inputread English reader",
-  "seo.title.words": "Notebook · inputread",
-  "seo.title.review": "Review · inputread",
-  "seo.title.admin": "Admin · inputread",
-  "seo.title.read": "{title} · inputread",
-  "seo.title.reading": "Reading · inputread",
+  "seo.title.discover": "Discover English books · InputRead English reader",
+  "seo.title.discoverNovels": "English books · InputRead English reader",
+  "seo.title.discoverSpeeches": "English speeches · InputRead English reader",
+  "seo.title.dashboard": "Overview · InputRead English reader",
+  "seo.title.words": "Notebook · InputRead",
+  "seo.title.review": "Review · InputRead",
+  "seo.title.admin": "Admin · InputRead",
+  "seo.title.read": "{title} · InputRead",
+  "seo.title.reading": "Reading · InputRead",
 
   /* ---- first-run tutorial (tutorial-dialog.tsx) */
   "tutorial.title": "How inputread works",

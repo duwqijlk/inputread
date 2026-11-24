@@ -63,10 +63,10 @@ test("the completion seal uses stronger amber and keeps its dark halo over cover
   assert.match(source, /halo\(\(\) => ctx\.fillText\(data\.seal,/);
 });
 
-test("brand highlights and the OG example share the light amber background", () => {
+test("brand marks use the editorial IR gold accent and the OG example keeps the light amber highlight", () => {
   for (const path of ["public/favicon.svg", "public/brand/inputread-mark.svg", "public/brand/inputread-app-icon.svg"]) {
     const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-    assert.match(source, /fill="#f5e9cf"/);
+    assert.match(source, /fill="#ecc065"/);
     assert.doesNotMatch(source, /#f6d54e/i);
   }
   const og = readFileSync(new URL("./make-og-image.mjs", import.meta.url), "utf8");
