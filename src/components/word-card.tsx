@@ -113,6 +113,14 @@ export type WordSaveIndicator = {
   mastered?: boolean;
 };
 
+export type WordHistoryQuery = {
+  senseId: string;
+  senseMeaning?: string;
+  sensePos?: string;
+  saveInfo: WordSaveIndicator;
+  onAddSentence?: () => void;
+};
+
 const LOOKUP_LABEL = {
   longman: "card.look.longman",
   webster: "card.look.webster",
@@ -193,6 +201,7 @@ export function WordCard({
   onClose,
   onToggle,
   onAddSentence,
+  renderHistory,
   meaningContent,
   sensePanel,
   compactLookups = true,
@@ -221,6 +230,8 @@ export function WordCard({
   onToggle: (fallback?: StandardSaveFallback, saveInfo?: WordSaveIndicator) => void;
   /** Append the current sentence onto an already-saved sense card without touching its SRS schedule. */
   onAddSentence?: (resolved?: StandardSaveFallback, saveInfo?: WordSaveIndicator) => void;
+  /** Strictly `senseId`-matched saved history tab provider (only invoked with a confirmed `senseId`). */
+  renderHistory?: (query: WordHistoryQuery) => WordSensePanelProps["history"] | null;
   /** Backend-independent view data and actions, already resolved for this exact target. */
   sensePanel?: WordSensePanelProps;
   /** Optional demo presentation; normal readers use sensePanel or the existing community meaning. */
@@ -451,10 +462,37 @@ export function WordCard({
     ? resolveSaved(savePayload)
     : { saved, status: saved ? "saved-here" : "none" };
   const isSaved = !phrasePending && resolvedSave.saved;
-  const showRecallStrip =
+  const panelConfirmedSense =
+    sensePanel?.resolution.kind === "mapped"
+      ? sensePanel.resolution.sense
+      : sensePanel?.resolution.kind === "unmapped" && sensePanel.vote.selectedId
+        ? sensePanel.resolution.senses.find((s) => s.id === sensePanel.vote.selectedId)
+        : undefined;
+  const confirmedSense = !activePhrase
+    ? (sensePanel ? panelConfirmedSense : mappedOrVotedSense)
+    : undefined;
+  const confirmedSenseId = !activePhrase
+    ? (sensePanel ? panelConfirmedSense?.id : (mappedOrVotedSense?.id ?? mapping?.senseId))
+    : undefined;
+  const canAddCurrentSentence =
+    resolvedSave.status === "saved-in-book" && Boolean(onAddSentence) && effectiveCanSave;
+  const resolvedHistory =
+    !activePhrase &&
     !phrasePending &&
-    Boolean(resolvedSave.recallLabel) &&
-    (resolvedSave.status === "saved-in-book" || resolvedSave.status === "saved-other-book");
+    positionSettled &&
+    Boolean(sensePanel || staticSensePanel) &&
+    confirmedSenseId &&
+    renderHistory
+      ? (renderHistory({
+          senseId: confirmedSenseId,
+          senseMeaning: confirmedSense?.meaning,
+          sensePos: confirmedSense?.pos,
+          saveInfo: resolvedSave,
+          ...(canAddCurrentSentence && onAddSentence
+            ? { onAddSentence: () => onAddSentence(savePayload, resolvedSave) }
+            : {}),
+        }) ?? undefined)
+      : undefined;
   return (
     <FloatingAside
       anchor={anchor}
@@ -572,30 +610,6 @@ export function WordCard({
       </div>
       <div ref={bodyRef} className={cn("mb-1.5", compactLookups && "!mb-0 !pb-3")} data-word-body>
         <div className="grid gap-3" data-word-content>
-          {showRecallStrip ? (
-            <div
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-ink/[0.04] px-2.5 py-1.5 font-sans text-xs text-muted"
-              data-word-recall
-              data-recall-status={resolvedSave.status}
-            >
-              <span className="min-w-0 truncate">
-                {resolvedSave.recallScope === "book"
-                  ? t("card.recall.book", { title: resolvedSave.recallLabel ?? "" })
-                  : t("card.recall.chapter", { place: resolvedSave.recallLabel ?? "" })}
-                {resolvedSave.mastered ? ` · ${t("card.recall.mastered")}` : ""}
-              </span>
-              {resolvedSave.status === "saved-in-book" && onAddSentence && effectiveCanSave ? (
-                <button
-                  type="button"
-                  className="shrink-0 font-semibold text-accent hover:underline"
-                  onClick={() => onAddSentence(savePayload, resolvedSave)}
-                  data-word-add-sentence
-                >
-                  {t("card.recall.addSentence")}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
           {activePhrase ? (
             <WordIpa key={`${selectionId}:${target}`} word={target} phrase />
           ) : localIpaVersion ? (
@@ -614,11 +628,13 @@ export function WordCard({
             <WordSensePanel
               key={`${bookId}:${selectionId}:${targetMode}:${target}`}
               {...sensePanel}
+              history={resolvedHistory ?? sensePanel.history}
             />
           ) : staticSensePanel ? (
             <WordSensePanel
               key={`${bookId}:${selectionId}:${targetMode}:${target}:standard`}
               {...staticSensePanel}
+              history={resolvedHistory}
             />
           ) : (
             (meaningContent ?? (

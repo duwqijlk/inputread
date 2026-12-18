@@ -7,6 +7,10 @@
  */
 export const en = {
   "card.senses.views": "Meaning views",
+  "card.senses.meaning": "Meaning",
+  "card.senses.history": "Saved history",
+  "card.senses.historyAria": "Saved history for this meaning",
+  "card.senses.historySameBook": "This book",
   "card.senses.recommended": "Recommended",
   "card.senses.dictionary": "Dictionary",
   "card.senses.more": "More dictionaries",

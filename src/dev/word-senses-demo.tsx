@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { WordCard, type CardState } from "@/components/word-card";
+import { WordSenseHistoryList } from "@/components/word-sense-history";
 import { WordSensePanel, type WordSensePanelProps } from "@/components/word-sense-panel";
 import { btn, cn, field, selectCls } from "@/components/ui";
 import { useLocale, useT } from "@/lib/i18n";
@@ -69,6 +70,7 @@ export function WordSensesDemo() {
       ? undefined
       : {
           kind: "community" as const,
+          pos: "noun",
           meaning:
             position === "river"
               ? "Here, bank means the ground beside the river, where someone can sit."
@@ -116,12 +118,47 @@ export function WordSensesDemo() {
       setSaveChooser((value) => !value);
     else saveMeaning();
   }
+  const demoHistory =
+    scenario === "mapped" && position === "river"
+      ? {
+          count: 2,
+          content: (
+            <WordSenseHistoryList
+              sensePos="noun"
+              senseMeaning="The land along the side of a river."
+              mastered
+              items={[
+                {
+                  key: "demo-1",
+                  bookTitle: "The Wind in the Willows",
+                  sameBook: true,
+                  chapterLabel: "Chapter 1",
+                  sentence: "The Mole had been sitting quietly on the mossy bank watching the water.",
+                  surface: "bank",
+                  savedAt: Date.UTC(2026, 11, 12),
+                },
+                {
+                  key: "demo-2",
+                  bookTitle: "The Adventures of Huckleberry Finn",
+                  sameBook: false,
+                  chapterLabel: "Chapter 8",
+                  sentence: "We pulled the canoe onto the grassy bank just before sunrise.",
+                  surface: "bank",
+                  savedAt: Date.UTC(2025, 9, 28),
+                },
+              ]}
+              onAddCurrentSentence={saved ? () => setNotice(t("demo.wordSenses.localSaved")) : undefined}
+            />
+          ),
+        }
+      : undefined;
   const panel = (
     <div className="grid gap-3" data-demo-meaning-body>
       <WordSensePanel
         key={`${position}:${scenario}`}
         resolution={resolution}
         community={community}
+        history={demoHistory}
         vote={{
           eligibility,
           selectedId: model.places[position].selected,

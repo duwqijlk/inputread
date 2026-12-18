@@ -58,7 +58,7 @@ import {
 import { legacyChapter, overallProgress, samePlace, useProgress } from "@/lib/progress-store";
 import { bookSyncKey } from "@/lib/sync-merge";
 import { isMastered, type WordSource } from "@/lib/vocab-model";
-import { hasSourceFrom, matchSavedWord, savedFromCard } from "@/lib/wordbook";
+import { findSenseHistory, hasSourceFrom, matchSavedWord, savedFromCard } from "@/lib/wordbook";
 import { extractAnchorContext } from "@/lib/word-taps-collector";
 import { readerVars, usePrefs } from "@/lib/reader-prefs";
 import {
@@ -111,10 +111,12 @@ import {
   type CardState,
   type PhraseHit,
   type StandardSaveFallback,
+  type WordHistoryQuery,
   type WordSaveIndicator,
   locateSentence,
   wholeSentence,
 } from "@/components/word-card";
+import { WordSenseHistory } from "@/components/word-sense-history";
 import { warmIpaFor } from "@/components/word-ipa";
 import { firstReadingChapter } from "@/lib/first-chapter";
 import { bookCatalogRef } from "@/lib/catalog-id";
@@ -172,6 +174,7 @@ export function ReaderScreen({
   // leaving the book, hiding the tab or closing the page uploads at once (sync-pace.ts).
   useEffect(() => holdSyncPushes({ reading: true }), []);
   const words = useVocab((state) => state.words);
+  const books = useVocab((state) => state.books);
   const quoteCount = useQuotes((state) => state.quotes.length);
   // Pick mode (design system SelectionBar): a tap picks a sentence to keep, not a word to look up.
   const [picking, setPicking] = useState(false);
@@ -1933,7 +1936,7 @@ export function ReaderScreen({
     }
     const ref = buildCurrentRef(targetLemma, Boolean(activePhrase || card.ready));
     const sentence = card.fullSentence || card.sentence;
-    const match = matchSavedWord(words, {
+    let match = matchSavedWord(words, {
       bookKey,
       lemma: targetLemma,
       senseId: targetSenseId,
@@ -1942,6 +1945,22 @@ export function ReaderScreen({
       surface: saveAs.surface,
       ref,
     });
+    if (
+      match.status === "none" &&
+      targetSenseId &&
+      resolved?.lemma &&
+      resolved.lemma.toLowerCase() !== targetLemma.toLowerCase()
+    ) {
+      match = matchSavedWord(words, {
+        bookKey,
+        lemma: resolved.lemma,
+        senseId: targetSenseId,
+        positionKey: targetPositionKey,
+        sentence,
+        surface: saveAs.surface,
+        ref,
+      });
+    }
     if (match.status === "none" || !match.card) {
       return { saved: false, status: "none" };
     }
@@ -2461,6 +2480,28 @@ export function ReaderScreen({
           onAddSentence={(fallback, saveInfo) => {
             saveCurrentWord(fallback, saveInfo?.cardId);
           }}
+          renderHistory={(query: WordHistoryQuery) => {
+            const historyMatch = findSenseHistory(words, {
+              senseId: query.senseId,
+              excludeSourceKey: query.saveInfo.hereSourceKey,
+            });
+            if (!historyMatch) return null;
+            return {
+              count: historyMatch.sources.length,
+              content: (
+                <WordSenseHistory
+                  card={historyMatch.card}
+                  sources={historyMatch.sources}
+                  currentBookKey={bookKey}
+                  books={books}
+                  senseMeaning={query.senseMeaning}
+                  sensePos={query.sensePos}
+                  mastered={isMastered(historyMatch.card)}
+                  onAddCurrentSentence={query.onAddSentence}
+                />
+              ),
+            };
+          }}
           onToggle={(fallback, saveInfo) => {
             if (!picked || !shelfBook || phrasePending) return;
             const info = saveInfo ?? resolveCurrentSave(fallback);
@@ -2477,7 +2518,14 @@ export function ReaderScreen({
               }
               return;
             }
-            saveCurrentWord(fallback, info.status === "saved-other-book" ? info.cardId : undefined);
+            const exactHistory =
+              !activePhrase && fallback?.senseId && info.status === "none"
+                ? findSenseHistory(words, { senseId: fallback.senseId })
+                : null;
+            saveCurrentWord(
+              fallback,
+              info.status === "saved-other-book" ? info.cardId : exactHistory?.card.id,
+            );
           }}
         />
       ) : null}

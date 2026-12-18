@@ -207,8 +207,13 @@ test("real WordCard retains community identity and accepts a typed sense panel",
     assert.equal(toggled.fallback.senseId, "oewn-run-v");
     assert.equal(toggled.info.status, "none");
 
-    // Same sense already saved in Ch 1 -> filled Heart + quiet recall strip + "+ Save sentence"
+    // Same sense already saved in Ch 1 -> filled Heart, no legacy recall strip, history tab gets confirmed senseId + onAddSentence
     fakeStatus = { saved: true, status: "saved-in-book", cardId: "card-run", recallScope: "chapter", recallLabel: "Chapter 1" };
+    let lastHistoryQuery = null;
+    const renderHistory = (query) => {
+      lastHistoryQuery = query;
+      return { count: 1, content: React.createElement("div", { "data-test-history": query.senseId }) };
+    };
     await render({
       state: {
         ...state,
@@ -224,6 +229,7 @@ test("real WordCard retains community identity and accepts a typed sense panel",
       canSave: false,
       selectionId: 20,
       resolveSaved: () => fakeStatus,
+      renderHistory,
       onToggle: (fallback, info) => {
         toggled = { fallback, info };
       },
@@ -232,17 +238,17 @@ test("real WordCard retains community identity and accepts a typed sense panel",
       },
     });
     assert.equal(container.querySelector("[data-word-save]").getAttribute("aria-pressed"), "true");
-    const recall = container.querySelector("[data-word-recall]");
-    assert.ok(recall, "shows recall strip when saved earlier in the same book");
-    assert.equal(recall.getAttribute("data-recall-status"), "saved-in-book");
-    const addSentenceBtn = container.querySelector("[data-word-add-sentence]");
-    assert.ok(addSentenceBtn, "offers + Save sentence action");
-    await click(addSentenceBtn);
+    assert.equal(container.querySelector("[data-word-recall]"), null, "legacy inline recall strip is replaced by history tab");
+    assert.equal(lastHistoryQuery.senseId, "oewn-run-v");
+    assert.equal(typeof lastHistoryQuery.onAddSentence, "function", "offers + Save sentence callback inside history tab");
+    assert.equal(received.panel.history.count, 1);
+    lastHistoryQuery.onAddSentence();
     assert.equal(addedSentence.payload.senseId, "oewn-run-v");
     assert.equal(addedSentence.info.cardId, "card-run");
 
-    // Same sense saved in another book & mastered -> outline Heart + recall strip with mastered note
+    // Same sense saved in another book & mastered -> outline Heart (per-book isolation), no duplicate add-sentence action
     fakeStatus = { saved: false, status: "saved-other-book", cardId: "card-run", recallScope: "book", recallLabel: "Alice", mastered: true };
+    lastHistoryQuery = null;
     await render({
       state: {
         ...state,
@@ -258,15 +264,40 @@ test("real WordCard retains community identity and accepts a typed sense panel",
       canSave: false,
       selectionId: 20,
       resolveSaved: () => fakeStatus,
+      renderHistory,
       onToggle: () => {},
       onAddSentence: () => {},
     });
     assert.equal(container.querySelector("[data-word-save]").getAttribute("aria-pressed"), "false");
-    const otherRecall = container.querySelector("[data-word-recall]");
-    assert.ok(otherRecall);
-    assert.equal(otherRecall.getAttribute("data-recall-status"), "saved-other-book");
-    assert.ok(otherRecall.textContent.includes("card.recall.mastered"));
-    assert.equal(container.querySelector("[data-word-add-sentence]"), null, "other-book recall uses main Heart rather than duplicate button");
+    assert.equal(container.querySelector("[data-word-recall]"), null);
+    assert.equal(lastHistoryQuery.senseId, "oewn-run-v");
+    assert.equal(lastHistoryQuery.onAddSentence, undefined, "other-book recall uses main Heart rather than duplicate button");
+    assert.equal(received.panel.history.count, 1);
+
+    // Unmapped word with no vote -> renderHistory is NOT invoked with senses[0] fallback
+    lastHistoryQuery = null;
+    stubs["@/lib/dictionary-positions"].mappedPosition = async () => null;
+    await render({
+      state: {
+        ...state,
+        surface: "school",
+        key: "school",
+        meaning: "",
+        pos: "",
+        ready: false,
+        status: "unknown",
+      },
+      canSave: false,
+      selectionId: 21,
+      resolveSaved: () => ({ saved: false, status: "none" }),
+      renderHistory,
+    });
+    await act(async () => pending.get("school")({
+      kind: "unmapped",
+      senses: [{ id: "oewn-school-building", pos: "noun", meaning: "An educational institution." }],
+    }));
+    assert.equal(lastHistoryQuery, null, "unconfirmed senses[0] fallback must never query saved history");
+    assert.equal(received.panel.history, undefined);
 
     // Frame-0 simultaneous community + standard render when chapter mapping & lemma cache are prewarmed
     const prewarmedMapping = {

@@ -39,7 +39,13 @@ export type WordSensePanelProps = {
   onReport?: (reason: "too_hard" | "wrong_meaning") => void;
   onNoMatch?: () => void;
   onStandardWrong?: () => void;
+  /** Strictly `senseId`-matched prior saved encounters rendered inside a unified tab. */
+  history?: {
+    count: number;
+    content: ReactNode;
+  };
 };
+type PanelTab = "recommended" | "dictionary" | "history";
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const label = "font-sans text-sm leading-5 text-muted";
 
@@ -58,10 +64,11 @@ export function WordSensePanel({
   onReport,
   onNoMatch,
   onStandardWrong,
+  history,
 }: WordSensePanelProps) {
   const { t } = useT();
   const id = useId();
-  const [selectedTab, setSelectedTab] = useState<"recommended" | "dictionary">("recommended");
+  const [selectedTab, setSelectedTab] = useState<PanelTab>("recommended");
   const [feedback, setFeedback] = useState(false);
   const explanation = community?.meaning.trim() ? community : undefined;
   const mapped = resolution.kind === "mapped";
@@ -72,9 +79,37 @@ export function WordSensePanel({
       : [];
   const unresolved = resolution.kind === "unmapped" && senses.length > 0;
   const hasCommunityContent = Boolean(communityContent);
-  const recommended = Boolean(explanation) || hasCommunityContent || mapped;
-  const tabs = (Boolean(explanation) || hasCommunityContent) && unresolved;
-  const active = tabs ? selectedTab : recommended ? "recommended" : "dictionary";
+  const hasCommunity = Boolean(explanation) || hasCommunityContent;
+  const hasBothMeanings = hasCommunity && mapped;
+  const recommended = hasCommunity || mapped;
+  const hasHistory = Boolean(history && history.count > 0 && (mapped || unresolved));
+  const hasCommunityAndCandidates = hasCommunity && unresolved;
+  const tabList: PanelTab[] = [];
+  if (mapped) {
+    if (hasHistory) {
+      tabList.push("recommended", "history");
+    }
+  } else if (unresolved) {
+    if (hasCommunityAndCandidates) {
+      tabList.push("recommended", "dictionary");
+      if (hasHistory) tabList.push("history");
+    } else if (hasHistory) {
+      tabList.push("dictionary", "history");
+    }
+  }
+  const tabs = tabList.length > 1;
+  const defaultTab: PanelTab = mapped
+    ? "recommended"
+    : hasCommunityAndCandidates
+      ? "recommended"
+      : "dictionary";
+  const active: PanelTab = tabs
+    ? tabList.includes(selectedTab)
+      ? selectedTab
+      : defaultTab
+    : recommended
+      ? "recommended"
+      : "dictionary";
   const canVote = vote.eligibility === "verified" && vote.error !== "fixed";
   const compactCandidates = unresolved && !explanation;
   const reason = !unresolved
@@ -92,17 +127,17 @@ export function WordSensePanel({
     if (!unresolved || !canVote || !senses.some((sense) => sense.id === senseId)) return;
     onVote(vote.selectedId === senseId ? null : senseId);
   }
-  function tabKey(event: KeyboardEvent<HTMLButtonElement>, tab: "recommended" | "dictionary") {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  function tabKey(event: KeyboardEvent<HTMLButtonElement>, tab: PanelTab) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) || tabList.length < 2) return;
     event.preventDefault();
-    const next =
-      event.key === "Home"
-        ? "recommended"
-        : event.key === "End"
-          ? "dictionary"
-          : tab === "recommended"
-            ? "dictionary"
-            : "recommended";
+    const currentIndex = tabList.indexOf(tab);
+    const lastIndex = tabList.length - 1;
+    let nextIndex = currentIndex < 0 ? 0 : currentIndex;
+    if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = lastIndex;
+    else if (event.key === "ArrowRight") nextIndex = (nextIndex + 1) % tabList.length;
+    else nextIndex = (nextIndex - 1 + tabList.length) % tabList.length;
+    const next = tabList[nextIndex] ?? tabList[0] ?? "recommended";
     setSelectedTab(next);
     document.getElementById(`${id}-${next}-tab`)?.focus();
   }
@@ -128,8 +163,12 @@ export function WordSensePanel({
   return (
     <div data-word-sense-panel className="min-w-0 text-ink">
       {tabs ? (
-        <div className={cn(subTabs.row, "mb-4")} role="tablist" aria-label={t("card.senses.views")}>
-          {(["recommended", "dictionary"] as const).map((tab) => (
+        <div
+          className={cn(subTabs.row, "-mt-1.5 mb-3.5")}
+          role="tablist"
+          aria-label={t("card.senses.views")}
+        >
+          {tabList.map((tab) => (
             <button
               key={tab}
               id={`${id}-${tab}-tab`}
@@ -143,7 +182,26 @@ export function WordSensePanel({
               onKeyDown={(event) => tabKey(event, tab)}
               data-sense-tab={tab}
             >
-              {t(tab === "recommended" ? "card.senses.recommended" : "card.senses.dictionary")}
+              {tab === "history" ? (
+                <>
+                  <span>{t("card.senses.history")}</span>
+                  <span
+                    className={cn(
+                      "ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[0.7rem] font-semibold leading-none tabular-nums",
+                      active === "history"
+                        ? "bg-accent text-accent-ink"
+                        : "bg-accent-soft text-accent",
+                    )}
+                    data-sense-history-count
+                  >
+                    {history?.count ?? 0}
+                  </span>
+                </>
+              ) : tab === "recommended" ? (
+                t(mapped ? "card.senses.meaning" : "card.senses.recommended")
+              ) : (
+                t("card.senses.dictionary")
+              )}
             </button>
           ))}
         </div>
@@ -158,106 +216,149 @@ export function WordSensePanel({
         >
           {explanation || communityContent ? (
             <section data-community-explanation aria-labelledby={`${id}-community`}>
-              <div id={`${id}-community`} className={label}>
+              <div
+                id={`${id}-community`}
+                className="font-sans text-xs font-medium tracking-wide text-muted"
+              >
                 {t(community?.kind === "signed" ? "card.senses.signed" : "card.senses.community")}
               </div>
-              {explanation ? communityContent ?? (
-                <>
-                  {explanation.pos ? (
-                    <p className="dictionary-pos mt-2 text-sm" data-pos={explanation.pos.toLowerCase()} lang="en">
-                      {explanation.pos}
-                    </p>
-                  ) : null}
-                  <p className="mt-2 break-words font-display text-xl leading-relaxed">
-                    {explanation.meaning}
-                    <button
-                      type="button"
-                      className={cn(
-                        "relative ml-1 -my-1.5 inline-grid size-6 place-items-center rounded align-[-3px] text-faint after:absolute after:-inset-2 after:content-[''] hover:bg-sheet hover:text-ink",
-                        focus,
-                      )}
-                      aria-label={t("card.feedbackPrompt")}
-                      aria-expanded={feedback}
-                      aria-controls={feedback ? `${id}-feedback` : undefined}
-                      onClick={() => setFeedback((value) => !value)}
-                      data-community-feedback
-                    >
-                      <HelpCircle className="size-4" aria-hidden />
-                    </button>
-                  </p>
-                  {communityCredit ??
-                    (explanation.author ? (
-                      <p className={cn(label, "mt-1 break-words")}>
-                        {t("card.senses.from", { name: explanation.author })}
+              {explanation ? (
+                communityContent ? (
+                  <div className="mt-1.5">{communityContent}</div>
+                ) : (
+                  <>
+                    {explanation.pos ? (
+                      <p
+                        className="dictionary-pos mt-1.5 text-xs"
+                        data-pos={explanation.pos.toLowerCase()}
+                        lang="en"
+                      >
+                        {explanation.pos}
                       </p>
-                    ) : null)}
-                  {feedback ? (
-                    <div
-                      id={`${id}-feedback`}
-                      className="mt-3 rounded-xl bg-sheet p-3"
-                      data-community-feedback-options
-                    >
-                      <p className="text-xs font-bold text-muted">{t("card.feedbackQuestion")}</p>
-                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-                        {onReport ? (
-                          <>
-                            <button
-                              type="button"
-                              className={cn("min-h-11 text-sm text-ink", focus)}
-                              onClick={() => onReport("too_hard")}
-                            >
-                              {t("card.feedbackTooHard")}
-                            </button>
-                            <button
-                              type="button"
-                              className={cn("min-h-11 text-sm text-ink", focus)}
-                              onClick={() => onReport("wrong_meaning")}
-                            >
-                              {t("card.feedbackWrong")}
-                            </button>
-                          </>
-                        ) : null}
-                        {writeButton}
+                    ) : null}
+                    <p className="mt-1 break-words font-display text-xl leading-relaxed text-ink">
+                      {explanation.meaning}
+                      <button
+                        type="button"
+                        className={cn(
+                          "relative ml-1 -my-1.5 inline-grid size-6 place-items-center rounded align-[-3px] text-faint after:absolute after:-inset-2 after:content-[''] hover:bg-sheet hover:text-ink",
+                          focus,
+                        )}
+                        aria-label={t("card.feedbackPrompt")}
+                        aria-expanded={feedback}
+                        aria-controls={feedback ? `${id}-feedback` : undefined}
+                        onClick={() => setFeedback((value) => !value)}
+                        data-community-feedback
+                      >
+                        <HelpCircle className="size-4" aria-hidden />
+                      </button>
+                    </p>
+                    {communityCredit ??
+                      (explanation.author ? (
+                        <p className={cn(label, "mt-1 break-words")}>
+                          {t("card.senses.from", { name: explanation.author })}
+                        </p>
+                      ) : null)}
+                    {feedback ? (
+                      <div
+                        id={`${id}-feedback`}
+                        className="mt-3 rounded-xl bg-sheet p-3"
+                        data-community-feedback-options
+                      >
+                        <p className="text-xs font-bold text-muted">{t("card.feedbackQuestion")}</p>
+                        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                          {onReport ? (
+                            <>
+                              <button
+                                type="button"
+                                className={cn("min-h-11 text-sm text-ink", focus)}
+                                onClick={() => onReport("too_hard")}
+                              >
+                                {t("card.feedbackTooHard")}
+                              </button>
+                              <button
+                                type="button"
+                                className={cn("min-h-11 text-sm text-ink", focus)}
+                                onClick={() => onReport("wrong_meaning")}
+                              >
+                                {t("card.feedbackWrong")}
+                              </button>
+                            </>
+                          ) : null}
+                          {writeButton}
+                        </div>
                       </div>
-                    </div>
-                  ) : null}
-                  {communityEditor}
-                </>
-              ) : communityContent}
+                    ) : null}
+                    {communityEditor}
+                  </>
+                )
+              ) : (
+                <div className="mt-1.5">{communityContent}</div>
+              )}
             </section>
           ) : null}
           {mapped ? (
             <section
-              className={explanation ? "mt-4 border-t border-line pt-4" : ""}
+              className={
+                hasBothMeanings
+                  ? "mt-4 rounded-xl border border-line/80 bg-sheet/50 px-3.5 py-2.5"
+                  : ""
+              }
               aria-labelledby={`${id}-standard`}
               data-fixed-standard
+              data-standard-tier={hasBothMeanings ? "secondary" : "primary"}
             >
-              <div id={`${id}-standard`} className={label}>
-                {t("card.senses.standard")}
+              <div className="flex items-center justify-between gap-2">
+                <div
+                  id={`${id}-standard`}
+                  className={cn(
+                    "font-sans text-xs font-medium tracking-wide",
+                    hasBothMeanings ? "text-faint" : "text-muted",
+                  )}
+                >
+                  {t("card.senses.standard")}
+                </div>
+                {onStandardWrong ? (
+                  <button
+                    type="button"
+                    className={cn(
+                      "relative -my-1 -mr-1 inline-grid size-6 shrink-0 place-items-center rounded text-faint after:absolute after:-inset-2 after:content-[''] hover:bg-float hover:text-ink",
+                      focus,
+                    )}
+                    onClick={onStandardWrong}
+                    aria-label={t("card.senses.standardWrong")}
+                    title={t("card.senses.standardWrong")}
+                    data-standard-wrong
+                  >
+                    <HelpCircle className="size-3.5" aria-hidden />
+                  </button>
+                ) : null}
               </div>
               <div data-standard-senses>
-                <div data-sense-id={resolution.sense.id} className="pt-2">
+                <div data-sense-id={resolution.sense.id} className="pt-1.5">
                   {resolution.sense.pos ? (
-                    <p className="dictionary-pos mb-1 text-xs" data-pos={resolution.sense.pos.toLowerCase()}>{resolution.sense.pos}</p>
+                    <p
+                      className="dictionary-pos mb-0.5 text-xs"
+                      data-pos={resolution.sense.pos.toLowerCase()}
+                    >
+                      {resolution.sense.pos}
+                    </p>
                   ) : null}
-                  <p className="break-words font-display text-xl leading-relaxed">
+                  <p
+                    className={cn(
+                      "break-words font-display leading-relaxed",
+                      hasBothMeanings
+                        ? "text-[0.9375rem] text-muted"
+                        : "text-xl text-ink",
+                    )}
+                  >
                     {resolution.sense.meaning}
                   </p>
                 </div>
               </div>
               {standardCredit ? <div className="mt-2" data-standard-match-credit>{standardCredit}</div> : null}
-              {onStandardWrong ? (
-                <button
-                  type="button"
-                  className={cn("min-h-11 text-left font-sans text-sm text-muted", focus)}
-                  onClick={onStandardWrong}
-                  data-standard-wrong
-                >
-                  {t("card.senses.standardWrong")}
-                </button>
-              ) : null}
-              {!explanation ? (
-                <section className="mt-2 border-t border-line pt-2" data-community-invitation>
+              {!hasCommunity ? (
+                <section className="mt-3 border-t border-line pt-2" data-community-invitation>
                   {!communityEditor ? (
                     <>
                       <p className={label}>{t("card.senses.communityInvite")}</p>
@@ -424,6 +525,17 @@ export function WordSensePanel({
               {communityEditor}
             </section>
           ) : null}
+        </div>
+      ) : null}
+      {hasHistory && history ? (
+        <div
+          id={`${id}-history-panel`}
+          role="tabpanel"
+          aria-labelledby={`${id}-history-tab`}
+          hidden={active !== "history"}
+          data-sense-history
+        >
+          {history.content}
         </div>
       ) : null}
     </div>

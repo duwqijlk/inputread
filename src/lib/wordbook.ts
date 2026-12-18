@@ -449,3 +449,54 @@ export function bookForSource<B extends BookLike>(source: Pick<WordSource, "book
 /** Saved words that have a source in this book. */
 export const countFromBook = (words: readonly Pick<VocabEntry, "sources">[], book: BookLike): number =>
   words.filter((word) => hasSourceFrom(word, bookSyncKey(book))).length;
+
+export type SenseHistoryMatch = {
+  card: VocabEntry;
+  sources: WordSource[];
+};
+
+/**
+ * Strictly match saved encounters for one confirmed OEWN `senseId`.
+ * Legacy cards without a `senseId` are intentionally ignored so distinct senses
+ * (e.g. `school` building vs. `school` of fish) are never mixed.
+ */
+export function findSenseHistory(
+  words: readonly VocabEntry[],
+  query: { senseId?: string | null; excludeSourceKey?: string },
+): SenseHistoryMatch | null {
+  const cleanSense = (query.senseId ?? "").trim();
+  if (!cleanSense) return null;
+  const exclude = (query.excludeSourceKey ?? "").trim();
+  let primary: VocabEntry | null = null;
+  const byKey = new Map<string, WordSource>();
+  for (const item of words) {
+    if ((item.senseId ?? "").trim() !== cleanSense) continue;
+    if (
+      !primary ||
+      item.stage > primary.stage ||
+      (item.stage === primary.stage && item.reps > primary.reps)
+    ) {
+      primary = item;
+    }
+    for (const source of item.sources) {
+      const sourceSense = (source.senseId ?? "").trim();
+      if (sourceSense && sourceSense !== cleanSense) continue;
+      const key = sourceKey(source);
+      if (exclude && key === exclude) continue;
+      const existing = byKey.get(key);
+      if (!existing) {
+        byKey.set(key, source);
+      } else {
+        const merged =
+          detail(source) > detail(existing) ||
+          (detail(source) === detail(existing) && (source.savedAt ?? 0) > (existing.savedAt ?? 0))
+            ? withSense(source, existing)
+            : withSense(existing, source);
+        byKey.set(key, merged);
+      }
+    }
+  }
+  if (!primary || byKey.size === 0) return null;
+  const sources = [...byKey.values()].sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
+  return { card: primary, sources };
+}

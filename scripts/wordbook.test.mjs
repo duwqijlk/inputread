@@ -8,6 +8,7 @@ import {
   bookForSource,
   countFromBook,
   countsByBookKey,
+  findSenseHistory,
   hasSourceFrom,
   matchSavedWord,
   mergeCards,
@@ -500,4 +501,93 @@ test("withoutSource removes only the targeted chapter source and preserves earli
   assert.equal(afterCh2.sources.length, 1);
   assert.equal(afterCh2.sources[0].chapter, 0);
   assert.equal(withoutSource(afterCh2, sourceKey(ch1)), null);
+});
+
+test("findSenseHistory strictly matches exact senseId, ignores legacy cards, excludes current source, and sorts newest-first", () => {
+  const fishOlder = source(keyA, "A bright school of silver fish.", {
+    title: alice.title,
+    chapter: 1,
+    positionKey: "1".repeat(64),
+    savedAt: 100,
+    senseId: "school%1:14:02::",
+  });
+  const fishNewer = source(keyP, "He watched a vast school of fish.", {
+    title: "Treasure Island",
+    chapter: 3,
+    positionKey: "2".repeat(64),
+    savedAt: 300,
+    senseId: "school%1:14:02::",
+  });
+  const fishHere = source(keyP, "A school darted beneath the bow.", {
+    title: "Treasure Island",
+    chapter: 5,
+    positionKey: "3".repeat(64),
+    savedAt: 500,
+    senseId: "school%1:14:02::",
+  });
+  const building = source(keyA, "She walked to school every morning.", {
+    title: alice.title,
+    chapter: 0,
+    positionKey: "4".repeat(64),
+    savedAt: 200,
+    senseId: "school%1:14:00::",
+  });
+  const legacy = source(keyA, "Back at school again.", {
+    title: alice.title,
+    chapter: 0,
+    savedAt: 50,
+  });
+  const words = [
+    { ...old("c-fish", "school", { senseId: "school%1:14:02::", stage: 3, reps: 4 }), sources: [fishOlder, fishNewer, fishHere] },
+    { ...old("c-bldg", "school", { senseId: "school%1:14:00::", stage: 7, reps: 10 }), sources: [building] },
+    { ...old("c-legacy", "school"), sources: [legacy] },
+    { ...old("c-legacy-only", "curious"), sources: [source(keyA, "Curious indeed.", { savedAt: 40 })] },
+  ];
+
+  // Empty senseId -> null
+  assert.equal(findSenseHistory(words, { senseId: "" }), null);
+  assert.equal(findSenseHistory(words, { senseId: undefined }), null);
+
+  // Exact fish sense excludes current sentence, excludes building/legacy, newest first
+  const hit = findSenseHistory(words, {
+    senseId: "school%1:14:02::",
+    excludeSourceKey: sourceKey(fishHere),
+  });
+  assert.ok(hit);
+  assert.equal(hit.card.id, "c-fish-school");
+  assert.deepEqual(
+    hit.sources.map((s) => s.savedAt),
+    [300, 100],
+  );
+
+  // Only current source exists -> returns null (no empty history tab)
+  assert.equal(
+    findSenseHistory(words, {
+      senseId: "school%1:14:00::",
+      excludeSourceKey: sourceKey(building),
+    }),
+    null,
+  );
+
+  // Legacy-only card without senseId is never matched
+  assert.equal(findSenseHistory(words, { senseId: "curious%5:00:00::" }), null);
+
+  // Merges across two cards sharing the exact same senseId (e.g. inflected lemma split)
+  const inflected = source(keyA, "Several schools swam past.", {
+    title: alice.title,
+    chapter: 4,
+    positionKey: "5".repeat(64),
+    savedAt: 400,
+    senseId: "school%1:14:02::",
+  });
+  const merged = findSenseHistory(
+    [...words, { ...old("c-fish-pl", "schools", { senseId: "school%1:14:02::", stage: 7, reps: 8 }), sources: [inflected] }],
+    { senseId: "school%1:14:02::", excludeSourceKey: sourceKey(fishHere) },
+  );
+  assert.ok(merged);
+  assert.equal(merged.card.id, "c-fish-pl-schools");
+  assert.deepEqual(
+    merged.sources.map((s) => s.savedAt),
+    [400, 300, 100],
+  );
 });

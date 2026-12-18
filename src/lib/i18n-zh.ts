@@ -10,6 +10,10 @@ export const ZH_NAME = "中文";
 
 export const zh: Record<Key, string> = {
   "card.senses.views": "释义视图",
+  "card.senses.meaning": "释义",
+  "card.senses.history": "收藏历史",
+  "card.senses.historyAria": "此义项的收藏历史",
+  "card.senses.historySameBook": "本书",
   "card.senses.recommended": "推荐释义",
   "card.senses.dictionary": "词典义项",
   "card.senses.more": "更多词典",

@@ -14,6 +14,8 @@ const source = readFileSync(
 );
 const messages = {
   "card.senses.views": "Meaning views",
+  "card.senses.meaning": "Meaning",
+  "card.senses.history": "Saved history",
   "card.senses.recommended": "Recommended",
   "card.senses.dictionary": "Dictionary",
   "card.feedbackPrompt": "Meaning feedback",
@@ -447,6 +449,44 @@ test("actual React sense panel: resolution, controlled votes and attribution", a
       assert.ok(!container.textContent.includes("Write my own"));
       assert.equal(container.querySelector("textarea"), null);
       assert.equal(container.querySelector('[aria-label="Report a meaning problem"]'), null);
+    });
+    await suite.test("saved history tab merges into one tablist without nesting", async () => {
+      await render({
+        resolution: { kind: "mapped", sense: senses[0] },
+        community: { kind: "community", meaning: "A river side." },
+        history: { count: 2, content: React.createElement("div", { "data-test-history": true }, "2 prior hits") },
+      });
+      const mappedTabs = [...container.querySelectorAll('[data-sense-tab]')].map((el) => el.dataset.senseTab);
+      assert.deepEqual(mappedTabs, ["recommended", "history"]);
+      assert.equal(container.querySelectorAll('[role="tablist"]').length, 1);
+      assert.equal(container.querySelector('[data-sense-tab="recommended"]').textContent, "Meaning");
+      assert.equal(container.querySelector("[data-sense-history-count]").textContent, "2");
+      assert.equal(container.querySelector("[data-fixed-standard]").dataset.standardTier, "secondary");
+      assert.equal(container.querySelector("[data-recommended-meanings]").hidden, false);
+      assert.equal(container.querySelector("[data-sense-history]").hidden, true);
+      await click(container.querySelector('[data-sense-tab="history"]'));
+      assert.equal(container.querySelector("[data-recommended-meanings]").hidden, true);
+      assert.equal(container.querySelector("[data-sense-history]").hidden, false);
+      assert.ok(container.querySelector("[data-test-history]"));
+
+      // Standard-only mapped stays primary tier
+      await render({
+        resolution: { kind: "mapped", sense: senses[0] },
+      });
+      assert.equal(container.querySelector("[data-fixed-standard]").dataset.standardTier, "primary");
+      assert.equal(container.querySelector('[data-sense-tab="history"]'), null);
+
+      // Unmapped + community + history stays a single 3-tab bar
+      await render({
+        resolution: { kind: "unmapped", senses },
+        community: { kind: "community", meaning: "A river side." },
+        history: { count: 1, content: React.createElement("div", null, "1 hit") },
+      });
+      assert.deepEqual(
+        [...container.querySelectorAll('[data-sense-tab]')].map((el) => el.dataset.senseTab),
+        ["recommended", "dictionary", "history"],
+      );
+      assert.equal(container.querySelectorAll('[role="tablist"]').length, 1);
     });
   } finally {
     await act(async () => root.unmount());
