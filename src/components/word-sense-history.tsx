@@ -144,7 +144,30 @@ export function WordSenseHistoryList({
   );
 }
 
-/** Connected wrapper that hydrates missing `ref` sentences via `usePresentedWord`. */
+/**
+ * Build a minimal card slice containing ONLY `ref`-backed sources that actually lack a saved
+ * sentence, with `senseId`/`standardLemma` stripped so `usePresentedWord` never triggers
+ * redundant OEWN lookups, book-list reads, or remote glossary fetches for already-hydrated rows.
+ */
+export function buildHistoryHydrationCard(
+  card: VocabEntry,
+  sources: readonly WordSource[],
+): VocabEntry | undefined {
+  const missing = sources.filter((src) => !src.sentence?.trim() && Boolean(src.ref));
+  if (missing.length === 0) return undefined;
+  return {
+    ...card,
+    senseId: undefined,
+    standardLemma: undefined,
+    sources: missing.map((src) => ({
+      ...src,
+      senseId: undefined,
+      standardLemma: undefined,
+    })),
+  };
+}
+
+/** Connected wrapper that lazily hydrates only missing `ref` sentences via `usePresentedWord`. */
 export function WordSenseHistory({
   card,
   sources,
@@ -165,7 +188,11 @@ export function WordSenseHistory({
   onAddCurrentSentence?: () => void;
 }) {
   const { t } = useT();
-  const presented = usePresentedWord(card, books);
+  const hydrationCard = useMemo(
+    () => buildHistoryHydrationCard(card, sources),
+    [card, sources],
+  );
+  const presented = usePresentedWord(hydrationCard, books);
   const items = useMemo<WordSenseHistoryItem[]>(() => {
     const hydrated = new Map<string, WordSource>();
     for (const src of presented?.sources ?? []) {

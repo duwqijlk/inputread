@@ -175,7 +175,7 @@ export function WordSensePanel({
               type="button"
               role="tab"
               aria-selected={active === tab}
-              aria-controls={`${id}-${tab}-panel`}
+              aria-controls={tab === "history" && active !== "history" ? undefined : `${id}-${tab}-panel`}
               tabIndex={active === tab ? 0 : -1}
               className={cn(subTabs.tab, active === tab ? subTabs.on : subTabs.off)}
               onClick={() => setSelectedTab(tab)}
@@ -527,12 +527,11 @@ export function WordSensePanel({
           ) : null}
         </div>
       ) : null}
-      {hasHistory && history ? (
+      {hasHistory && history && active === "history" ? (
         <div
           id={`${id}-history-panel`}
           role="tabpanel"
           aria-labelledby={`${id}-history-tab`}
-          hidden={active !== "history"}
           data-sense-history
         >
           {history.content}

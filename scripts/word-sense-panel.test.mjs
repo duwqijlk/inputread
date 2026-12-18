@@ -450,11 +450,16 @@ test("actual React sense panel: resolution, controlled votes and attribution", a
       assert.equal(container.querySelector("textarea"), null);
       assert.equal(container.querySelector('[aria-label="Report a meaning problem"]'), null);
     });
-    await suite.test("saved history tab merges into one tablist without nesting", async () => {
+    await suite.test("saved history tab merges into one tablist without nesting and mounts lazily", async () => {
+      let historyRenders = 0;
+      const HistoryProbe = () => {
+        historyRenders += 1;
+        return React.createElement("div", { "data-test-history": true }, "2 prior hits");
+      };
       await render({
         resolution: { kind: "mapped", sense: senses[0] },
         community: { kind: "community", meaning: "A river side." },
-        history: { count: 2, content: React.createElement("div", { "data-test-history": true }, "2 prior hits") },
+        history: { count: 2, content: React.createElement(HistoryProbe) },
       });
       const mappedTabs = [...container.querySelectorAll('[data-sense-tab]')].map((el) => el.dataset.senseTab);
       assert.deepEqual(mappedTabs, ["recommended", "history"]);
@@ -463,11 +468,15 @@ test("actual React sense panel: resolution, controlled votes and attribution", a
       assert.equal(container.querySelector("[data-sense-history-count]").textContent, "2");
       assert.equal(container.querySelector("[data-fixed-standard]").dataset.standardTier, "secondary");
       assert.equal(container.querySelector("[data-recommended-meanings]").hidden, false);
-      assert.equal(container.querySelector("[data-sense-history]").hidden, true);
+      assert.equal(container.querySelector("[data-sense-history]"), null, "history panel stays unmounted until selected");
+      assert.equal(container.querySelector('[data-sense-tab="history"]').getAttribute("aria-controls"), null);
+      assert.equal(historyRenders, 0, "history content must not render while inactive");
       await click(container.querySelector('[data-sense-tab="history"]'));
       assert.equal(container.querySelector("[data-recommended-meanings]").hidden, true);
-      assert.equal(container.querySelector("[data-sense-history]").hidden, false);
+      assert.ok(container.querySelector("[data-sense-history]"));
+      assert.ok(container.querySelector('[data-sense-tab="history"]').getAttribute("aria-controls"));
       assert.ok(container.querySelector("[data-test-history]"));
+      assert.equal(historyRenders, 1, "history content mounts once activated");
 
       // Standard-only mapped stays primary tier
       await render({
