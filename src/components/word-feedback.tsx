@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Check, HelpCircle, PenLine } from "lucide-react";
+import { Check, PenLine } from "lucide-react";
 import { useT, type Key } from "@/lib/i18n";
 import { SUGGESTION_MAX } from "@/lib/limits";
 import { CreditLine } from "@/components/credit-line";
@@ -94,6 +94,9 @@ export function WordMeaning({
   target,
   children,
   compactMissing = false,
+  hidePos = false,
+  partOfCard = "full",
+  onStandardWrong,
 }: {
   meaning: string;
   pos?: string;
@@ -104,6 +107,12 @@ export function WordMeaning({
   noList?: boolean;
   /** A standard dictionary list is visible: offer a quiet, collapsed community writing action. */
   compactMissing?: boolean;
+  /** Suppress the internal POS line when the enclosing panel already renders it in the eyebrow. */
+  hidePos?: boolean;
+  /** Split meaning prose ("body") and whisper feedback bar ("footer") around a standard gloss. */
+  partOfCard?: "full" | "body" | "footer";
+  /** Optional report action for an accompanying mapped standard dictionary sense. */
+  onStandardWrong?: () => void;
   part: "word-meaning" | "phrase-meaning";
   target: FeedbackTarget;
   /** Shown under the meaning and its credit (the coined-word badge). */
@@ -306,24 +315,34 @@ export function WordMeaning({
 
   if (missing && compactMissing) {
     return (
-      <div className="grid gap-1" data-word-primary data-community-compose>
-        <p className="font-sans text-sm leading-5 text-muted" data-community-compose-heading>
-          {t(step.kind === "choose" ? "card.senses.communityNone" : "card.senses.community")}
-        </p>
+      <div className="grid gap-1.5" data-word-primary data-community-compose>
         {step.kind === "choose" ? (
-          <button
-            ref={helpRef}
-            type="button"
-            onClick={startWriting}
-            aria-expanded={false}
-            className="-ml-1 inline-flex min-h-11 items-center gap-2 justify-self-start rounded px-1 font-sans text-sm font-bold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            data-feedback-add-meaning
-          >
-            <PenLine className="size-4" aria-hidden />
-            {t("card.feedbackAddMeaning")}
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <p className="font-sans text-[0.72rem] leading-5 text-faint" data-community-compose-heading>
+              {t("card.senses.communityNone")}
+            </p>
+            <button
+              ref={helpRef}
+              type="button"
+              onClick={startWriting}
+              aria-expanded={false}
+              className="relative inline-flex min-h-7 items-center gap-1 rounded font-sans text-[0.75rem] font-medium text-accent after:absolute after:-inset-x-2 after:-inset-y-2 after:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              data-feedback-add-meaning
+            >
+              <PenLine className="size-3.5" aria-hidden />
+              {t("card.feedbackAddMeaning")}
+            </button>
+          </div>
         ) : (
-          <div className="mt-1 rounded-xl border border-line p-3" data-feedback-options>{body}{sendFailed ? <p role="alert" className="mt-2 text-sm text-warn">{t("card.feedbackFailed")}</p> : null}</div>
+          <>
+            <p className="font-sans text-[0.72rem] font-medium leading-5 text-faint" data-community-compose-heading>
+              {t("card.senses.community")}
+            </p>
+            <div className="sense-hairline pt-2.5" data-feedback-options>
+              {body}
+              {sendFailed ? <p role="alert" className="mt-2 text-sm text-warn">{t("card.feedbackFailed")}</p> : null}
+            </div>
+          </>
         )}
         {children}
       </div>
@@ -345,19 +364,33 @@ export function WordMeaning({
     );
   }
 
-  return (
-    <div className="grid gap-2" data-word-primary>
-      {pos ? <p className="dictionary-pos break-words text-sm leading-snug" lang="en" data-pos={pos.toLowerCase()} data-word-pos>{pos}</p> : null}
-      <p className="font-display text-[1.25rem] leading-normal text-ink" lang="en" data-part={part}>
-        <span>{meaning}</span>
-        {/* The ? sits after the last word: 24px drawn, 40px to tap, and it does not make the line taller. */}
+  const posNode = !hidePos && pos ? (
+    <p className="dictionary-pos break-words text-[0.875rem] leading-snug" lang="en" data-pos={pos.toLowerCase()} data-word-pos>{pos}</p>
+  ) : null;
+
+  if (partOfCard === "body") {
+    return (
+      <div className="grid gap-1.5" data-word-primary>
+        {posNode}
+        <p className="font-display text-[1.21875rem] leading-[1.55] tracking-[-0.005em] text-ink" lang="en" data-part={part}>
+          <span>{meaning}</span>
+        </p>
+        {children}
+      </div>
+    );
+  }
+
+  const whisperFooter = (
+    <div className="sense-hairline mt-4 pt-2.5" data-sense-footer>
+      <div className="flex items-center justify-between gap-2 font-sans text-[0.72rem] text-faint">
+        <div className="min-w-0">{credit ? <CreditLine id={credit} /> : null}</div>
         <button
           ref={helpRef}
           type="button"
           onClick={() => setOpen((now) => !now)}
           className={cn(
-            "relative ml-1 -my-1.5 inline-grid size-6 place-items-center rounded align-[-3px] transition-colors duration-100 after:absolute after:-inset-2 after:content-[''] hover:bg-sheet hover:text-ink",
-            open ? "bg-sheet text-ink" : sentSomething ? "text-accent" : "text-faint",
+            "relative inline-flex shrink-0 items-center gap-1 rounded font-sans text-[0.72rem] transition-colors duration-100 after:absolute after:-inset-x-2 after:-inset-y-2.5 after:content-[''] hover:text-ink hover:underline",
+            open ? "text-ink" : sentSomething ? "text-accent" : "text-faint",
           )}
           aria-label={t("card.feedbackPrompt")}
           title={t("card.feedbackPrompt")}
@@ -365,35 +398,101 @@ export function WordMeaning({
           aria-controls={open ? boxId : undefined}
           data-feedback-toggle
           data-word-feedback
+          data-community-feedback
           data-feedback-done={sentSomething || undefined}
         >
-          {sentSomething ? (
-            <Check className="size-4 stroke-[2.5]" aria-hidden />
-          ) : (
-            <HelpCircle className="size-4 stroke-2" aria-hidden />
-          )}
+          {sentSomething ? <Check className="size-3.5 stroke-[2.2]" aria-hidden /> : null}
+          <span>{t("card.senses.reportShort")}</span>
         </button>
-      </p>
-      {credit ? <CreditLine id={credit} /> : null}
-      {children}
+      </div>
       {open ? (
         step.kind === "reason" || step.kind === "wrote" ? (
-          <div id={boxId} className="anim-rise" data-feedback-options>
-            {body}{sendFailed ? <p role="alert" className="mt-2 text-sm text-warn">{t("card.feedbackFailed")}</p> : null}
+          <div id={boxId} className="anim-rise mt-2.5" data-feedback-options data-community-feedback-options>
+            {body}{sendFailed ? <p role="alert" className="mt-2 text-xs text-warn">{t("card.feedbackFailed")}</p> : null}
+          </div>
+        ) : step.kind === "writing" ? (
+          <div
+            id={boxId}
+            role="group"
+            aria-label={t("card.feedbackQuestion")}
+            className="anim-rise sense-hairline mt-2.5 pt-2.5"
+            data-feedback-options
+            data-community-feedback-options
+          >
+            {body}{sendFailed ? <p role="alert" className="mt-2 text-xs text-warn">{t("card.feedbackFailed")}</p> : null}
           </div>
         ) : (
           <div
             id={boxId}
             role="group"
             aria-label={t("card.feedbackQuestion")}
-            className="anim-rise grid gap-2.5 rounded-2xl bg-sheet p-3"
+            className="anim-rise sense-hairline mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-2.5 font-sans text-[0.75rem]"
             data-feedback-options
+            data-community-feedback-options
           >
-            {step.kind === "choose" ? <p className="text-[0.8125rem] font-bold text-muted">{t("card.feedbackQuestion")}</p> : null}
-            {body}{sendFailed ? <p role="alert" className="mt-2 text-sm text-warn">{t("card.feedbackFailed")}</p> : null}
+            <button
+              type="button"
+              onClick={() => void sendReason("too_hard")}
+              disabled={busy !== null}
+              aria-busy={busy === "too_hard" || undefined}
+              className="inline-flex min-h-8 items-center text-ink hover:underline disabled:opacity-40"
+              data-feedback-too-hard=""
+            >
+              {t("card.feedbackTooHard")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void sendReason("wrong_meaning")}
+              disabled={busy !== null}
+              aria-busy={busy === "wrong_meaning" || undefined}
+              className="inline-flex min-h-8 items-center text-ink hover:underline disabled:opacity-40"
+              data-feedback-wrong=""
+            >
+              {t("card.feedbackWrong")}
+            </button>
+            {onStandardWrong ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onStandardWrong();
+                  setStep({ kind: "reason", reason: "wrong_meaning" });
+                }}
+                disabled={busy !== null}
+                className="inline-flex min-h-8 items-center text-ink hover:underline disabled:opacity-40"
+                aria-label={t("card.senses.standardWrong")}
+                data-standard-wrong
+              >
+                {t("card.senses.standardWrongShort")}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={startWriting}
+              disabled={busy !== null}
+              className="inline-flex min-h-8 items-center font-medium text-accent hover:underline disabled:opacity-40"
+              data-feedback-add-meaning=""
+            >
+              {t("card.feedbackAddMeaning")}
+            </button>
+            {sendFailed ? <p role="alert" className="w-full text-xs text-warn">{t("card.feedbackFailed")}</p> : null}
           </div>
         )
       ) : null}
+    </div>
+  );
+
+  if (partOfCard === "footer") {
+    return whisperFooter;
+  }
+
+  return (
+    <div className="grid gap-1.5" data-word-primary>
+      {posNode}
+      <p className="font-display text-[1.21875rem] leading-[1.55] tracking-[-0.005em] text-ink" lang="en" data-part={part}>
+        <span>{meaning}</span>
+      </p>
+      {children}
+      {whisperFooter}
     </div>
   );
 }

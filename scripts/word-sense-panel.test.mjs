@@ -30,6 +30,7 @@ const messages = {
   "card.senses.choiceRemoved": "Choice removed.",
   "card.senses.noMatch": "None of these meanings fit here",
   "card.senses.standardWrong": "This meaning is not accurate",
+  "card.senses.standardWrongShort": "Dictionary inaccurate",
   "card.senses.communityInvite": "You can add a community explanation for this sentence.",
   "card.senses.writeCommunity": "Write a community explanation",
   "card.senses.standard": "Standard meanings",
@@ -50,6 +51,7 @@ const messages = {
   "card.senses.voteFixed": "This location now has a fixed meaning.",
   "card.senses.retry": "Try again",
   "card.senses.report": "Report a meaning problem",
+  "card.senses.reportShort": "Report a problem",
   "card.senses.from": "From {name}",
   "card.feedbackAddMeaning": "Write my own",
 };
@@ -250,7 +252,15 @@ test("actual React sense panel: resolution, controlled votes and attribution", a
           assert.equal(buttons().length, hasStandard ? 0 : senses.length);
           assert.equal(Boolean(container.querySelector('[role="tablist"]')), hasCommunity && !hasStandard);
           assert.equal(Boolean(container.querySelector("[data-community-invitation]")), hasStandard && !hasCommunity);
-          assert.equal(Boolean(container.querySelector("[data-standard-wrong]")), hasStandard);
+          assert.equal(Boolean(container.querySelector("[data-standard-wrong]")), hasStandard && !hasCommunity);
+          if (hasStandard && hasCommunity) {
+            const std = container.querySelector("[data-fixed-standard]");
+            assert.ok(std.className.includes("sense-hairline"), "secondary standard section separates with a hairline");
+            assert.ok(!std.className.includes("rounded-xl") && !std.className.includes("bg-sheet"), "no nested box around standard dictionary");
+            await click(container.querySelector("[data-community-feedback]"));
+            assert.ok(container.querySelector("[data-standard-wrong]"), "standard wrong action lives inside unified whisper footer");
+            await click(container.querySelector("[data-community-feedback]"));
+          }
           if (hasStandard && !hasCommunity) assert.ok(container.querySelector("[data-community-invitation] textarea"));
           if (hasStandard && hasCommunity) assert.equal(container.querySelector("[data-write-community]"), null);
         }
@@ -347,13 +357,15 @@ test("actual React sense panel: resolution, controlled votes and attribution", a
           assert.equal(container.querySelector("[data-recommended-meanings]").hidden, false);
           assert.equal(container.querySelector("[data-dictionary-meanings]").hidden, true);
           const section = container.querySelector("[data-community-explanation]");
+          const footer = container.querySelector("[data-sense-footer]");
           assert.equal(section.firstElementChild.textContent, messages[`card.senses.${kind}`]);
           assert.ok(!section.className.includes("border-l"));
-          assert.ok(section.textContent.includes("From Sample Reader"));
+          assert.ok(footer.textContent.includes("From Sample Reader"));
           assert.ok(
-            section.querySelector("p button[data-community-feedback]"),
-            "question mark follows explanation",
+            footer.querySelector("button[data-community-feedback]"),
+            "quiet report action sits in the bottom whisper footer",
           );
+          assert.equal(section.querySelector("button[data-community-feedback]"), null, "no feedback icon inside explanation prose");
           assert.equal(container.querySelector("[data-community-feedback-options]"), null);
           await click(container.querySelector("[data-community-feedback]"));
           assert.ok(container.querySelector("[data-community-feedback-options]"));
@@ -418,8 +430,10 @@ test("actual React sense panel: resolution, controlled votes and attribution", a
         onReport: (reason) => reasons.push(reason),
       });
       assert.ok(container.querySelector("[data-community-explanation]").textContent.includes("noun"));
+      assert.equal(container.querySelectorAll("[data-fixed-standard] [data-pos]").length, 0, "duplicate POS omitted when matching community");
       assert.ok(container.querySelector("[data-test-credit]"));
-      assert.equal(container.querySelector('[data-community-explanation] [data-test-credit]').textContent, 'From Alex');
+      assert.equal(container.querySelector('[data-sense-footer] [data-test-credit]').textContent, 'From Alex');
+      assert.equal(container.querySelector('[data-fixed-standard] [data-test-credit]'), null);
       assert.equal(container.querySelector('[data-fixed-standard] [data-test-match-credit]').textContent, 'Matched by Sam');
       assert.equal(container.querySelector('[data-community-explanation] [data-test-match-credit]'), null);
       assert.ok(!container.textContent.includes("Fallback name"));
@@ -428,6 +442,12 @@ test("actual React sense panel: resolution, controlled votes and attribution", a
       await click([...container.querySelectorAll("button")].find(button => button.textContent === "Wrong meaning"));
       assert.deepEqual(reasons, ["too_hard", "wrong_meaning"]);
       await click(container.querySelector("[data-community-feedback]"));
+      // Different POS between community and standard renders standard POS explicitly
+      await render({
+        resolution: { kind: "mapped", sense: senses[2] },
+        community: { kind: "community", meaning: "A river side.", pos: "noun" },
+      });
+      assert.equal(container.querySelector("[data-fixed-standard] [data-pos]").dataset.pos, "verb");
     });
     await suite.test("content feedback is community-only and never leaks to dictionary", async () => {
       await render({
@@ -440,7 +460,7 @@ test("actual React sense panel: resolution, controlled votes and attribution", a
       await click([...container.querySelectorAll("button")].find((button) => button.textContent === "Write my own"));
       await click([...container.querySelectorAll("button")].find((button) => button.textContent === "Wrong meaning"));
       assert.deepEqual(calls, { votes: [], write: 1, retry: 0, report: 1 });
-      assert.ok(container.querySelector("[data-community-explanation] textarea"));
+      assert.ok(container.querySelector("[data-recommended-meanings] textarea"));
       await click(container.querySelector('[data-sense-tab="dictionary"]'));
       assert.equal(container.querySelector("[data-recommended-meanings]").hidden, true);
       assert.equal(container.querySelector("[data-dictionary-meanings] textarea"), null);

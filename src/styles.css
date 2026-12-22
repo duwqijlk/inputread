@@ -861,11 +861,12 @@
     animation: pop-in 0.16s ease-out;
   }
 
-  /* Dictionary typography: semantic ink, not decorative badges. Words still identify the POS. */
+  /* Dictionary typography: italic literary serif POS in semantic ink, matching Apple Books / Look Up. */
   .dictionary-pos {
     color: var(--muted);
-    font-family: var(--font-sans);
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 500;
   }
   .dictionary-pos[data-pos~="noun"] { color: #1d5caa; }
   .dictionary-pos[data-pos~="verb"] { color: #a92f40; }
@@ -876,6 +877,77 @@
   [data-theme="dark"] .dictionary-pos[data-pos~="adjective"] { color: #e6c16a; }
   [data-theme="dark"] .dictionary-pos[data-pos~="adverb"] { color: #cfacff; }
   [data-theme="eink"] .dictionary-pos[data-pos] { color: #000; }
+
+  /* Apple Books open-sheet hairline and UISegmentedControl inside the word card. */
+  .sense-hairline {
+    border-top: var(--hair) solid var(--line);
+  }
+  [data-theme="eink"] .sense-hairline {
+    border-top-width: 1px;
+  }
+  .sense-seg-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 2.5px;
+    border-radius: 9px;
+    background: rgb(var(--ink-rgb) / 0.065);
+    user-select: none;
+  }
+  .sense-seg-tab {
+    display: inline-flex;
+    min-height: 30px;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  }
+  .sense-seg-on {
+    background: #ffffff;
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.08), 0 0.5px 1px rgb(0 0 0 / 0.04);
+  }
+  .sense-seg-off {
+    background: transparent;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .sense-seg-off:hover {
+    color: var(--ink);
+  }
+  [data-theme="sepia"] .sense-seg-track {
+    background: rgb(var(--ink-rgb) / 0.075);
+  }
+  [data-theme="sepia"] .sense-seg-on {
+    background: #fdfaf3;
+    box-shadow: 0 2px 5px rgb(44 35 24 / 0.09), 0 0.5px 1px rgb(44 35 24 / 0.05);
+  }
+  [data-theme="dark"] .sense-seg-track {
+    background: rgb(255 255 255 / 0.09);
+  }
+  [data-theme="dark"] .sense-seg-on {
+    background: #3a3a3c;
+    color: var(--ink);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.32), inset 0 0.5px 0 rgb(255 255 255 / 0.14);
+  }
+  [data-theme="eink"] .sense-seg-track {
+    background: #eeeeee;
+    border: 1px solid var(--edge);
+  }
+  [data-theme="eink"] .sense-seg-on {
+    background: #ffffff;
+    color: #000000;
+    box-shadow: 0 0 0 1px #000000;
+  }
 
   /* A quiet hierarchy, with actions outside the scrolling explanation on every screen. */
   [data-word-card].word-sheet-plain,

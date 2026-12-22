@@ -374,21 +374,42 @@ export function WordCard({
     : state.status === "ready"
       ? state.credit
       : undefined;
+  const legacyMeaningKey = `${bookId}:${selectionId}:${targetMode}:${target}:${state.chapter ?? chapter}:${state.occurrence ?? 1}`;
   const legacyMeaning = !activePhrase && state.ready ? (
-    <div data-community-explanation>
-      <WordMeaning
-        key={`${bookId}:${selectionId}:${targetMode}:${target}:${state.chapter ?? chapter}:${state.occurrence ?? 1}`}
-        meaning={targetMeaning}
-        pos={targetPos}
-        credit={state.status === "ready" ? state.credit : undefined}
-        missing={false}
-        noList={noList}
-        part="word-meaning"
-        target={report}
-      >
-        {state.coined ? <CoinedBadge /> : null}
-      </WordMeaning>
-    </div>
+    <WordMeaning
+      key={legacyMeaningKey}
+      meaning={targetMeaning}
+      pos={targetPos}
+      hidePos={Boolean(targetPos)}
+      partOfCard="body"
+      credit={state.status === "ready" ? state.credit : undefined}
+      missing={false}
+      noList={noList}
+      part="word-meaning"
+      target={report}
+    >
+      {state.coined ? <CoinedBadge /> : null}
+    </WordMeaning>
+  ) : null;
+  const reportStandardWrong = () => {
+    void sendWordFeedback(
+      { ...report, senseMeaning: fixedSense?.meaning ?? targetMeaning },
+      "wrong_meaning",
+    );
+  };
+  const legacyFooter = !activePhrase && state.ready ? (
+    <WordMeaning
+      key={`${legacyMeaningKey}:footer`}
+      meaning={targetMeaning}
+      pos={targetPos}
+      partOfCard="footer"
+      credit={state.status === "ready" ? state.credit : undefined}
+      missing={false}
+      noList={noList}
+      part="word-meaning"
+      target={report}
+      onStandardWrong={fixedSense ? reportStandardWrong : undefined}
+    />
   ) : null;
   const choiceActions = useDictionaryChoices(
     !activePhrase && !phrasePending && positionSettled && !fixedSense && !sensePanel && !meaningContent && standardLookup?.kind === "unmapped" ? {
@@ -415,6 +436,7 @@ export function WordCard({
               }
             : undefined,
           communityContent: legacyMeaning,
+          footerContent: legacyFooter,
           standardCredit: fixedSense && mapping?.matchedBy?.length ? (
             <div className="grid gap-1">{mapping.matchedBy.map(id => <CreditLine key={id} id={id} kind="match" />)}</div>
           ) : undefined,
@@ -423,12 +445,7 @@ export function WordCard({
           ) : undefined,
           ...choiceActions,
           onWrite: () => undefined,
-          onStandardWrong: () => {
-            void sendWordFeedback(
-              { ...report, senseMeaning: fixedSense?.meaning ?? targetMeaning },
-              "wrong_meaning",
-            );
-          },
+          onStandardWrong: reportStandardWrong,
           onNoMatch: () => {
             void sendWordFeedback(report, "missing_meaning");
           },
@@ -642,14 +659,27 @@ export function WordCard({
                 {!missing || !knownMapping || standardLookup ? (
                   <div data-community-explanation>
                     {!missing ? (
-                      <p className="mb-2 font-sans text-sm leading-5 text-muted">
-                        {t(activeCredit ? "card.senses.signed" : "card.senses.community")}
-                      </p>
+                      <div className="mb-1.5 flex items-baseline gap-2">
+                        {targetPos ? (
+                          <span
+                            className="dictionary-pos text-[0.875rem] leading-snug"
+                            data-pos={targetPos.toLowerCase()}
+                            data-word-pos
+                            lang="en"
+                          >
+                            {targetPos}
+                          </span>
+                        ) : null}
+                        <span className="font-sans text-[0.72rem] font-medium tracking-[0.02em] text-faint">
+                          {t(activeCredit ? "card.senses.signed" : "card.senses.community")}
+                        </span>
+                      </div>
                     ) : null}
                     <WordMeaning
                       key={`${bookId}:${selectionId}:${targetMode}:${target}:${state.chapter ?? chapter}:${state.occurrence ?? 1}`}
                       meaning={targetMeaning}
                       pos={targetPos}
+                      hidePos={!missing && Boolean(targetPos)}
                       credit={activeCredit}
                       missing={missing}
                       noList={noList}
@@ -662,17 +692,16 @@ export function WordCard({
                 ) : null}
                 {knownMapping && !standardLookup && !activePhrase && !phrasePending ? (
                   <section
-                    className={cn(!missing && "mt-4 border-t border-line pt-4")}
+                    className={cn(!missing && "sense-hairline mt-4 pt-3.5")}
                     aria-busy="true"
                     data-standard-loading
                   >
-                    <div className="font-sans text-sm leading-5 text-muted">
+                    <div className="font-sans text-[0.72rem] font-medium tracking-[0.03em] text-faint">
                       {t("card.senses.standard")}
                     </div>
                     <div className="mt-2 grid gap-2" aria-hidden>
-                      <div className="h-3.5 w-14 animate-pulse rounded bg-ink/[0.08]" />
-                      <div className="h-6 w-11/12 animate-pulse rounded bg-ink/[0.08]" />
-                      <div className="h-6 w-2/3 animate-pulse rounded bg-ink/[0.08]" />
+                      <div className="h-5 w-11/12 animate-pulse rounded bg-ink/[0.08]" />
+                      <div className="h-5 w-2/3 animate-pulse rounded bg-ink/[0.08]" />
                     </div>
                   </section>
                 ) : null}

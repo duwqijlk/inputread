@@ -57,13 +57,13 @@ export function WordSenseHistoryList({
   const summary = (senseMeaning ?? "").trim();
   const pos = (sensePos ?? "").trim();
   return (
-    <div className="grid min-w-0 gap-3" data-word-history>
+    <div className="grid min-w-0 gap-2.5" data-word-history>
       {summary || mastered ? (
         <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted">
           {summary ? (
             <p className="m-0 min-w-0 truncate" lang="en" title={summary} data-history-sense-summary>
               {pos ? (
-                <span className="dictionary-pos mr-1.5 text-[0.72rem]" data-pos={pos.toLowerCase()}>
+                <span className="dictionary-pos mr-1.5 text-[0.78rem]" data-pos={pos.toLowerCase()}>
                   {pos}
                 </span>
               ) : null}
@@ -74,7 +74,7 @@ export function WordSenseHistoryList({
           )}
           {mastered ? (
             <span
-              className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-semibold leading-tight text-accent"
+              className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-medium leading-tight text-accent"
               data-history-mastered
             >
               {t("card.recall.mastered")}
@@ -83,7 +83,7 @@ export function WordSenseHistoryList({
         </div>
       ) : null}
 
-      <ul className="m-0 grid list-none gap-2.5 p-0" aria-label={t("card.senses.historyAria")}>
+      <ul className="m-0 list-none p-0" aria-label={t("card.senses.historyAria")}>
         {items.map((item) => {
           const when = formatHistoryDate(item.savedAt, locale);
           const snippet = item.sentence ? focusSentence(item.sentence, item.surface) : "";
@@ -91,15 +91,15 @@ export function WordSenseHistoryList({
           return (
             <li
               key={item.key}
-              className="grid min-w-0 gap-1.5 rounded-xl border border-line/80 bg-sheet/55 px-3.5 py-2.5"
+              className="sense-hairline grid min-w-0 gap-1.5 py-3"
               data-word-history-item
               data-same-book={item.sameBook || undefined}
             >
-              <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs text-faint">
+              <div className="flex min-w-0 items-baseline justify-between gap-2 font-sans text-[0.72rem] text-faint">
                 <span className="min-w-0 truncate" title={placeTitle || undefined}>
                   {item.sameBook ? (
                     <>
-                      <span className="mr-1.5 inline-block rounded bg-accent-soft px-1.5 py-px text-[0.6875rem] font-semibold leading-tight text-accent">
+                      <span className="mr-1.5 font-semibold text-accent">
                         {t("card.senses.historySameBook")}
                       </span>
                       {item.chapterLabel ? <span lang="en">{item.chapterLabel}</span> : null}
@@ -111,11 +111,11 @@ export function WordSenseHistoryList({
                     </span>
                   )}
                 </span>
-                {when ? <time className="shrink-0 text-[0.72rem] tabular-nums">{when}</time> : null}
+                {when ? <time className="shrink-0 tabular-nums">{when}</time> : null}
               </div>
               {snippet ? (
                 <p
-                  className="m-0 font-display text-[0.9375rem] leading-relaxed text-ink wrap-any"
+                  className="m-0 font-display text-[0.9375rem] leading-[1.6] text-ink wrap-any"
                   data-history-sentence
                 >
                   <Highlighted sentence={snippet} surface={item.surface} />
@@ -127,18 +127,20 @@ export function WordSenseHistoryList({
       </ul>
 
       {onAddCurrentSentence ? (
-        <button
-          type="button"
-          onClick={onAddCurrentSentence}
-          className={cn(
-            "inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-accent/45 px-3 text-xs font-semibold text-accent hover:border-accent hover:bg-accent-soft/50",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-          )}
-          data-word-add-sentence
-        >
-          <Plus className="size-3.5" aria-hidden />
-          <span>{t("card.recall.addSentence").replace(/^\+\s*/, "")}</span>
-        </button>
+        <div className="sense-hairline pt-2.5">
+          <button
+            type="button"
+            onClick={onAddCurrentSentence}
+            className={cn(
+              "inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium text-accent hover:bg-accent-soft/60",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            )}
+            data-word-add-sentence
+          >
+            <Plus className="size-3.5" aria-hidden />
+            <span>{t("card.recall.addSentence").replace(/^\+\s*/, "")}</span>
+          </button>
+        </div>
       ) : null}
     </div>
   );
