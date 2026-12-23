@@ -5,6 +5,7 @@ import { applyReview } from "../src/lib/srs.ts";
 import { bookSyncKey } from "../src/lib/sync-merge.ts";
 import {
   addSourceTo,
+  blockMatchesSavedPhraseSource,
   bookForSource,
   countFromBook,
   countsByBookKey,
@@ -17,6 +18,7 @@ import {
   rehomeForeignSources,
   savedFromCard,
   sourceKey,
+  tokenMatchesSavedSource,
   withoutBook,
   withoutSource,
   wordCardKey,
@@ -590,4 +592,163 @@ test("findSenseHistory strictly matches exact senseId, ignores legacy cards, exc
     merged.sources.map((s) => s.savedAt),
     [400, 300, 100],
   );
+});
+
+test("same-book same-senseId occurrences in Ch 1 and Ch 2 stay isolated for highlighting, saving, and history", () => {
+  const narniaKey = bookSyncKey({ id: "n1", title: "The Magician's Nephew", author: "C. S. Lewis" });
+  const senseId = "indignantly%4:02:00::";
+  const ch1Sentence = "“London isn’t a Hole,” said Polly indignantly.";
+  const ch1Paragraph = `${ch1Sentence} But the boy was too wound up to take any notice of her, and he went on—`;
+  const ch2Sentence = "“No, I haven’t,” said Digory indignantly.";
+  const ch2Paragraph = `${ch2Sentence} “But what’s happened to Polly?”`;
+  const posCh1 = "1".repeat(64);
+  const posCh2 = "2".repeat(64);
+
+  // Pre-fix Ch 1 save had an unanchored ref and NO positionKey
+  const ch1PreFixSource = source(narniaKey, ch1Sentence, {
+    title: "The Magician's Nephew",
+    surface: "indignantly",
+    chapter: 0,
+    chapterTitle: "Chapter 1",
+    savedAt: 100,
+    ref: { list: "narnia-1" },
+    senseId,
+    standardLemma: "indignantly",
+  });
+  let card = {
+    ...old("n1", "indignantly", { id: "card-ind", senseId, standardLemma: "indignantly", stage: 1, reps: 1 }),
+    sources: [ch1PreFixSource],
+  };
+
+  // Ch 1 highlights and matches saved-here (even when queried with newly computed V2 posCh1)
+  assert.equal(
+    tokenMatchesSavedSource(card, ch1PreFixSource, {
+      chapter: 0,
+      lemma: "indignantly",
+      surface: "indignantly",
+      senseId,
+      positionKey: posCh1,
+      sentence: ch1Sentence,
+      paragraph: ch1Paragraph,
+    }),
+    true,
+  );
+  const matchCh1 = matchSavedWord([card], {
+    bookKey: narniaKey,
+    lemma: "indignantly",
+    senseId,
+    positionKey: posCh1,
+    sentence: ch1Sentence,
+    surface: "indignantly",
+    ref: { list: "narnia-1" },
+  });
+  assert.equal(matchCh1.status, "saved-here");
+  assert.equal(matchCh1.hereSourceKey, sourceKey(ch1PreFixSource));
+
+  // Ch 2 does NOT highlight and resolves to saved-in-book (not saved-here), with Ch 1 in history
+  assert.equal(
+    tokenMatchesSavedSource(card, ch1PreFixSource, {
+      chapter: 1,
+      lemma: "indignantly",
+      surface: "indignantly",
+      senseId,
+      positionKey: posCh2,
+      sentence: ch2Sentence,
+      paragraph: ch2Paragraph,
+    }),
+    false,
+  );
+  const matchCh2Before = matchSavedWord([card], {
+    bookKey: narniaKey,
+    lemma: "indignantly",
+    senseId,
+    positionKey: posCh2,
+    sentence: ch2Sentence,
+    surface: "indignantly",
+    ref: { list: "narnia-1" },
+  });
+  assert.equal(matchCh2Before.status, "saved-in-book");
+  const historyOnCh2 = findSenseHistory([card], { senseId, excludeSourceKey: matchCh2Before.hereSourceKey });
+  assert.ok(historyOnCh2);
+  assert.equal(historyOnCh2.sources.length, 1);
+  assert.equal(historyOnCh2.sources[0].sentence, ch1Sentence);
+
+  // Saving Ch 2 appends a second source onto the SAME card without colliding or resetting SRS
+  const ch2Source = source(narniaKey, ch2Sentence, {
+    title: "The Magician's Nephew",
+    surface: "indignantly",
+    chapter: 1,
+    chapterTitle: "Chapter 2",
+    savedAt: 200,
+    ref: { list: "narnia-1" },
+    senseId,
+    standardLemma: "indignantly",
+    positionKey: posCh2,
+  });
+  card = addSourceTo(card, ch2Source);
+  assert.equal(card.sources.length, 2, "both Ch 1 and Ch 2 survive on the same sense card");
+  assert.equal(card.stage, 1, "SRS stage untouched");
+
+  // Ch 2 is now saved-here and highlighted; Ch 1 appears in Ch 2's history and vice versa; Ch 5 sees both
+  const matchCh2After = matchSavedWord([card], {
+    bookKey: narniaKey,
+    lemma: "indignantly",
+    senseId,
+    positionKey: posCh2,
+    sentence: ch2Sentence,
+    surface: "indignantly",
+    ref: { list: "narnia-1" },
+  });
+  assert.equal(matchCh2After.status, "saved-here");
+  assert.equal(
+    tokenMatchesSavedSource(card, ch2Source, {
+      chapter: 1,
+      lemma: "indignantly",
+      surface: "indignantly",
+      senseId,
+      positionKey: posCh2,
+      sentence: ch2Sentence,
+      paragraph: ch2Paragraph,
+    }),
+    true,
+  );
+  const histOnCh5 = findSenseHistory([card], { senseId });
+  assert.equal(histOnCh5.sources.length, 2);
+  assert.deepEqual(
+    histOnCh5.sources.map((s) => s.chapter),
+    [1, 0],
+  );
+
+  // Removing Ch 2 leaves Ch 1 intact
+  const afterRemoveCh2 = withoutSource(card, matchCh2After.hereSourceKey);
+  assert.ok(afterRemoveCh2);
+  assert.equal(afterRemoveCh2.sources.length, 1);
+  assert.equal(afterRemoveCh2.sources[0].chapter, 0);
+
+  // Two occurrences inside the exact same sentence stay isolated when positionKey differs
+  const sameSentA = "a".repeat(64);
+  const sameSentB = "b".repeat(64);
+  const sent = "He sat on the bank and watched the bank across the river.";
+  const srcA = source(keyA, sent, { chapter: 0, surface: "bank", senseId: "bank%1:17:01::", positionKey: sameSentA });
+  const bankCard = { ...old("a1", "bank", { senseId: "bank%1:17:01::" }), sources: [srcA] };
+  assert.equal(
+    tokenMatchesSavedSource(bankCard, srcA, { chapter: 0, lemma: "bank", surface: "bank", senseId: "bank%1:17:01::", positionKey: sameSentA, sentence: sent, paragraph: sent }),
+    true,
+  );
+  assert.equal(
+    tokenMatchesSavedSource(bankCard, srcA, { chapter: 0, lemma: "bank", surface: "bank", senseId: "bank%1:17:01::", positionKey: sameSentB, sentence: sent, paragraph: sent }),
+    false,
+  );
+  assert.equal(
+    matchSavedWord([bankCard], { bookKey: keyA, lemma: "bank", senseId: "bank%1:17:01::", positionKey: sameSentB, sentence: sent, surface: "bank" }).status,
+    "saved-in-book",
+  );
+
+  // Phrase highlights also isolate by chapter + sentence while preserving locationless legacy saves
+  const phraseSrc = source(keyA, "She gave up the search before dark.", { chapter: 0, surface: "gave up", ref: { list: "alice", phrase: true } });
+  assert.equal(blockMatchesSavedPhraseSource(phraseSrc, 0, "She gave up the search before dark."), true);
+  assert.equal(blockMatchesSavedPhraseSource(phraseSrc, 0, "He never gave up trying."), false);
+  assert.equal(blockMatchesSavedPhraseSource(phraseSrc, 1, "She gave up the search before dark."), false);
+  const legacyPhraseSrc = { book: keyA, surface: "gave up", savedAt: 1, ref: { list: "alice", phrase: true } };
+  assert.equal(blockMatchesSavedPhraseSource(legacyPhraseSrc, 2, "He gave up."), true);
 });

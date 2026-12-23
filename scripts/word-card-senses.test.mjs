@@ -207,8 +207,8 @@ test("real WordCard retains community identity and accepts a typed sense panel",
     assert.equal(toggled.fallback.senseId, "oewn-run-v");
     assert.equal(toggled.info.status, "none");
 
-    // Same sense already saved in Ch 1 -> filled Heart, no legacy recall strip, history tab gets confirmed senseId + onAddSentence
-    fakeStatus = { saved: true, status: "saved-in-book", cardId: "card-run", recallScope: "chapter", recallLabel: "Chapter 1" };
+    // Same sense already saved in Ch 1 -> outline Heart (per-position save), history tab shows Ch 1 without duplicate button
+    fakeStatus = { saved: false, status: "saved-in-book", cardId: "card-run", recallScope: "chapter", recallLabel: "Chapter 1" };
     let lastHistoryQuery = null;
     const renderHistory = (query) => {
       lastHistoryQuery = query;
@@ -233,18 +233,17 @@ test("real WordCard retains community identity and accepts a typed sense panel",
       onToggle: (fallback, info) => {
         toggled = { fallback, info };
       },
-      onAddSentence: (payload, info) => {
-        addedSentence = { payload, info };
-      },
     });
-    assert.equal(container.querySelector("[data-word-save]").getAttribute("aria-pressed"), "true");
+    assert.equal(container.querySelector("[data-word-save]").getAttribute("aria-pressed"), "false");
     assert.equal(container.querySelector("[data-word-recall]"), null, "legacy inline recall strip is replaced by history tab");
     assert.equal(lastHistoryQuery.senseId, "oewn-run-v");
-    assert.equal(typeof lastHistoryQuery.onAddSentence, "function", "offers + Save sentence callback inside history tab");
+    assert.equal(lastHistoryQuery.onAddSentence, undefined, "same-book new occurrence uses main Heart rather than duplicate button");
     assert.equal(received.panel.history.count, 1);
-    lastHistoryQuery.onAddSentence();
-    assert.equal(addedSentence.payload.senseId, "oewn-run-v");
-    assert.equal(addedSentence.info.cardId, "card-run");
+    toggled = null;
+    await click(container.querySelector("[data-word-save]"));
+    assert.equal(toggled.fallback.senseId, "oewn-run-v");
+    assert.equal(toggled.info.status, "saved-in-book");
+    assert.equal(toggled.info.cardId, "card-run");
 
     // Same sense saved in another book & mastered -> outline Heart (per-book isolation), no duplicate add-sentence action
     fakeStatus = { saved: false, status: "saved-other-book", cardId: "card-run", recallScope: "book", recallLabel: "Alice", mastered: true };
@@ -416,6 +415,61 @@ test("real WordCard retains community identity and accepts a typed sense panel",
     assert.equal(container.querySelector("[data-standard-loading]"), null);
     await act(async () => resolveSwr(freshEntry));
     assert.equal(received.panel.resolution.sense.meaning, "Updated R2 gloss.");
+
+    // Regression: V2 preResolvedMapping omits positionKey on the wire; WordCard lazily hashes positionKey
+    // without calling dictionaryPosition or flashing a loading state, and passes it to resolveSaved/onToggle.
+    const v2PosKey = "e".repeat(64);
+    const v2MappingNoKey = {
+      chapterSha256: "a".repeat(64),
+      paragraphIndex: 2,
+      paragraphSha256: "b".repeat(64),
+      offset: 31,
+      surface: "indignantly",
+      senseId: "oewn-indignantly-r",
+      lemma: "indignantly",
+      release: "oewn-test",
+      reviewedAt: 1,
+    };
+    const indEntry = {
+      kind: "unmapped",
+      senses: [{ id: "oewn-indignantly-r", pos: "adverb", meaning: "In an angry way because something seems unfair.", source: { lemma: "indignantly", release: "oewn-test" } }],
+    };
+    let v2PosCalls = 0;
+    let v2KeyCalls = 0;
+    let v2SeenPayload = null;
+    stubs["@/lib/standard-dictionary"].peekStandardLemma = (lemma) => (lemma === "indignantly" ? indEntry : null);
+    stubs["@/lib/dictionary-positions"].dictionaryPosition = async () => { v2PosCalls += 1; return null; };
+    stubs["@/lib/dictionary-positions"].positionKey = async () => { v2KeyCalls += 1; return v2PosKey; };
+    await render({
+      state: {
+        ...state,
+        surface: "indignantly",
+        key: "indignantly",
+        meaning: "In an angry way.",
+        pos: "adverb",
+        ready: true,
+        status: "ready",
+        positionParagraphs: ["“No, I haven’t,” said Digory indignantly."],
+        positionOffset: 29,
+        positionMapping: v2MappingNoKey,
+      },
+      selectionId: 33,
+      resolveSaved: (payload) => {
+        v2SeenPayload = payload;
+        return { saved: false, status: "saved-in-book", cardId: "card-ind" };
+      },
+      onToggle: (fallback, info) => {
+        toggled = { fallback, info };
+      },
+    });
+    assert.equal(v2PosCalls, 0, "V2 preResolvedMapping skips full-chapter dictionaryPosition");
+    assert.equal(v2KeyCalls, 1, "lazily hashes exact positionKey for V2 mapping");
+    assert.equal(v2SeenPayload.positionKey, v2PosKey, "passes resolved V2 positionKey into resolveSaved");
+    assert.equal(container.querySelector("[data-word-save]").getAttribute("aria-pressed"), "false");
+    toggled = null;
+    await click(container.querySelector("[data-word-save]"));
+    assert.equal(toggled.fallback.positionKey, v2PosKey, "saves exact V2 positionKey on Heart click");
+    assert.equal(toggled.info.cardId, "card-ind");
   } finally {
     await act(async () => root.unmount());
     dom.window.close();

@@ -6,6 +6,7 @@
  * with both sources. Pure: no store, no DOM. Used by the store, by the one-time migration of per-book data, by the
  * sync merge and by the tests.
  */
+import { anchorFits, normalizeQuote } from "./position.ts";
 import { bookSyncKey, sourceKey, wordCardKey } from "./sync-merge.ts";
 import { isDue, type GlossPoint, type VocabEntry, type WordSource } from "./vocab-model.ts";
 
@@ -414,8 +415,10 @@ export function matchSavedWord(words: readonly VocabEntry[], query: SaveMatchQue
     const sentenceProbe = query.sentence ? sourceKey({ book: query.bookKey, sentence: query.sentence }) : "";
     const here = card.sources.find((source) => {
       if (source.book !== query.bookKey) return false;
+      if (query.positionKey && source.positionKey) {
+        return source.positionKey === query.positionKey;
+      }
       if (sourceKey(source) === probeKey) return true;
-      if (query.positionKey && source.positionKey && source.positionKey === query.positionKey) return true;
       if (sentenceProbe && source.sentence && sourceKey({ book: query.bookKey, sentence: source.sentence }) === sentenceProbe) {
         return true;
       }
@@ -499,4 +502,97 @@ export function findSenseHistory(
   if (!primary || byKey.size === 0) return null;
   const sources = [...byKey.values()].sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
   return { card: primary, sources };
+}
+
+export type PageTokenMatchInput = {
+  chapter: number;
+  lemma: string;
+  surface: string;
+  senseId?: string;
+  positionKey?: string;
+  occurrence?: number;
+  sentence: string;
+  paragraph: string;
+};
+
+function sentenceClipsMatch(a: string, b: string): boolean {
+  const left = normalizeQuote(a);
+  const right = normalizeQuote(b);
+  if (!left || !right) return false;
+  if (left === right) return true;
+  if (left.length >= 14 && right.includes(left)) return true;
+  if (right.length >= 14 && left.includes(right)) return true;
+  return false;
+}
+
+/**
+ * Decide whether a single word token on the reading page was itself saved by `source`.
+ * Exact `positionKey` wins when both sides have one; otherwise chapter + sentence / anchor /
+ * occurrence isolate individual encounters inside the same book, with a narrow fallback only
+ * for legacy sources that carry no location metadata at all.
+ */
+export function tokenMatchesSavedSource(
+  card: Pick<VocabEntry, "lemma" | "senseId" | "standardLemma">,
+  source: WordSource,
+  token: PageTokenMatchInput,
+): boolean {
+  const cardSense = (card.senseId ?? source.senseId ?? "").trim();
+  const tokenSense = (token.senseId ?? "").trim();
+  if (cardSense && tokenSense) {
+    if (cardSense !== tokenSense) return false;
+  } else {
+    const tokenLemma = lemmaKey(token.lemma);
+    const tokenSurface = token.surface.trim().toLowerCase();
+    const cardLemma = lemmaKey(card.lemma);
+    const stdLemma = lemmaKey(card.standardLemma ?? source.standardLemma ?? "");
+    const srcSurface = source.surface.trim().toLowerCase();
+    const sameIdentity =
+      (tokenLemma !== "" && (tokenLemma === cardLemma || (stdLemma !== "" && tokenLemma === stdLemma))) ||
+      (tokenSurface !== "" && srcSurface !== "" && tokenSurface === srcSurface);
+    if (!sameIdentity) return false;
+  }
+
+  if (source.positionKey && token.positionKey) {
+    return source.positionKey === token.positionKey;
+  }
+
+  const srcChapter = source.chapter ?? source.at?.chapter ?? source.ref?.chapter;
+  if (srcChapter !== undefined && srcChapter !== token.chapter) {
+    return false;
+  }
+
+  const hasSentence = Boolean(source.sentence?.trim());
+  if (source.at && !anchorFits(source.at, token.paragraph)) {
+    if (!hasSentence) return false;
+  }
+
+  if (hasSentence) {
+    return sentenceClipsMatch(source.sentence!, token.sentence);
+  }
+  if (source.at) {
+    return anchorFits(source.at, token.paragraph);
+  }
+  if (source.ref?.occurrence !== undefined) {
+    return token.occurrence === source.ref.occurrence;
+  }
+  return true;
+}
+
+/**
+ * Decide whether a saved phrase source belongs to a specific reading paragraph/block.
+ * Isolates phrase highlights to their saved chapter and sentence when location metadata exists.
+ */
+export function blockMatchesSavedPhraseSource(
+  source: WordSource,
+  chapter: number,
+  paragraph: string,
+): boolean {
+  const srcChapter = source.chapter ?? source.at?.chapter ?? source.ref?.chapter;
+  if (srcChapter !== undefined && srcChapter !== chapter) return false;
+  if (source.at && anchorFits(source.at, paragraph)) return true;
+  if (source.sentence?.trim()) {
+    return sentenceClipsMatch(source.sentence, paragraph);
+  }
+  if (source.at) return false;
+  return true;
 }

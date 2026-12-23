@@ -200,7 +200,6 @@ export function WordCard({
   anchor,
   onClose,
   onToggle,
-  onAddSentence,
   renderHistory,
   meaningContent,
   sensePanel,
@@ -321,6 +320,14 @@ export function WordCard({
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePhrase, sensePanel, meaningContent, dictionaryKey, dictionaryAt, knownMapping]);
+  const needsPreResolvedKey = Boolean(
+    !activePhrase &&
+      !sensePanel &&
+      !meaningContent &&
+      catalogId &&
+      preResolvedMapping &&
+      !preResolvedMapping.positionKey,
+  );
   const needsPositionLookup = Boolean(
     !activePhrase &&
       !sensePanel &&
@@ -337,20 +344,25 @@ export function WordCard({
   const mapping = (positionResult?.at === dictionaryAt ? positionResult.mapping : null) ?? knownMapping;
   useEffect(() => {
     let alive = true;
-    if (!needsPositionLookup || !catalogId || !state.positionParagraphs || state.positionOffset === undefined) return;
+    if (!catalogId) return;
+    if (needsPreResolvedKey && preResolvedMapping) {
+      void positionKey?.(catalogId, preResolvedMapping).catch(() => null).then((pk) => {
+        if (!alive || !pk) return;
+        setPositionResult({ at: dictionaryAt, position: preResolvedMapping, mapping: { ...preResolvedMapping, positionKey: pk } });
+      });
+      return () => { alive = false; };
+    }
+    if (!needsPositionLookup || !state.positionParagraphs || state.positionOffset === undefined) return;
     void dictionaryPosition(state.positionParagraphs, state.paragraph ?? 0, state.positionOffset, state.surface).catch(() => null).then(async pos => {
       if (!alive) return;
       let map: PositionMapping | null = null;
       if (pos && preResolvedMapping === undefined) {
         try { map = await mappedPosition(catalogId, pos); } catch { /* Keep full candidates on an unavailable mapping. */ }
-      } else if (pos && preResolvedMapping) {
-        const pk = preResolvedMapping.positionKey ?? (await positionKey?.(catalogId, pos).catch(() => null));
-        if (pk) map = { ...preResolvedMapping, positionKey: pk };
       }
       if (alive) setPositionResult({ at: dictionaryAt, position: pos, mapping: map });
     });
     return () => { alive = false; };
-  }, [dictionaryAt, needsPositionLookup, preResolvedMapping, catalogId, state.positionParagraphs, state.positionOffset, state.paragraph, state.surface]);
+  }, [dictionaryAt, needsPreResolvedKey, needsPositionLookup, preResolvedMapping, catalogId, state.positionParagraphs, state.positionOffset, state.paragraph, state.surface]);
   const fixedSense = mapping && standardLookup?.kind === "unmapped" ? standardLookup.senses.find(sense => sense.id === mapping.senseId && sense.source?.lemma === mapping.lemma) : undefined;
   const report = {
     bookId,
@@ -491,8 +503,6 @@ export function WordCard({
   const confirmedSenseId = !activePhrase
     ? (sensePanel ? panelConfirmedSense?.id : (mappedOrVotedSense?.id ?? mapping?.senseId))
     : undefined;
-  const canAddCurrentSentence =
-    resolvedSave.status === "saved-in-book" && Boolean(onAddSentence) && effectiveCanSave;
   const resolvedHistory =
     !activePhrase &&
     !phrasePending &&
@@ -505,9 +515,6 @@ export function WordCard({
           senseMeaning: confirmedSense?.meaning,
           sensePos: confirmedSense?.pos,
           saveInfo: resolvedSave,
-          ...(canAddCurrentSentence && onAddSentence
-            ? { onAddSentence: () => onAddSentence(savePayload, resolvedSave) }
-            : {}),
         }) ?? undefined)
       : undefined;
   return (

@@ -739,6 +739,30 @@ test("wordbook sync merges distinct senseIds in the same shard without clobberin
   const k1 = sourceKey({ book: BOOK_A, ref: { list: "alice" }, positionKey: pos1, surface: "spring" });
   const k2 = sourceKey({ book: BOOK_A, ref: { list: "alice" }, positionKey: pos2, surface: "spring" });
   assert.notEqual(k1, k2);
+
+  // Even without positionKey, unanchored entry-level ref distinguishes distinct sentences (e.g. Ch 1 vs Ch 2)
+  const s1 = {
+    book: BOOK_A,
+    ref: { list: "narnia-1" },
+    surface: "indignantly",
+    sentence: "“London isn’t a Hole,” said Polly indignantly.",
+    savedAt: 100,
+  };
+  const s2 = {
+    book: BOOK_A,
+    ref: { list: "narnia-1" },
+    surface: "indignantly",
+    sentence: "“No, I haven’t,” said Digory indignantly.",
+    savedAt: 200,
+  };
+  assert.notEqual(sourceKey(s1), sourceKey(s2));
+  const mergedBoth = mergeSourceRecords([{ k: sourceKey(s1), ...s1 }], [{ k: sourceKey(s2), ...s2 }]);
+  assert.equal(mergedBoth.length, 2, "distinct sentences under same unanchored ref both survive sync merge");
+
+  // Phrase saves at different sentences in the same book also get distinct keys
+  const p1 = sourceKey({ book: BOOK_A, ref: { list: "narnia-1", phrase: true }, sentence: "He gave up at dawn.", surface: "gave up" });
+  const p2 = sourceKey({ book: BOOK_A, ref: { list: "narnia-1", phrase: true }, sentence: "She never gave up hope.", surface: "gave up" });
+  assert.notEqual(p1, p2);
 });
 
 test("noteChanges and buildSyncItems track distinct senses of the same lemma independently", () => {

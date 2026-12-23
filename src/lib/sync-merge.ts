@@ -121,8 +121,14 @@ export function sourceKey(source: {
   if (ref?.list) {
     const form = (ref.form ?? "").trim().toLowerCase();
     const anchored = ref.chapter !== undefined || ref.occurrence !== undefined || Boolean(ref.mark);
-    if (!anchored && !ref.phrase && posKey) {
-      return `${source.book}#${ref.list}#w#pos#${posKey.slice(0, 16)}`;
+    if (!anchored) {
+      if (!ref.phrase && posKey) {
+        return `${source.book}#${ref.list}#w#pos#${posKey.slice(0, 16)}`;
+      }
+      const sentence = normalizeQuote(source.sentence ?? "");
+      if (sentence) {
+        return `${source.book}#${ref.list}#${ref.phrase ? "p" : "w"}#s#${sentence.slice(0, 48)}`;
+      }
     }
     return `${source.book}#${ref.list}#${ref.phrase ? "p" : "w"}#${ref.chapter ?? ""}#${ref.occurrence ?? ""}#${form}#${ref.mark ?? ""}`;
   }

@@ -58,7 +58,14 @@ import {
 import { legacyChapter, overallProgress, samePlace, useProgress } from "@/lib/progress-store";
 import { bookSyncKey } from "@/lib/sync-merge";
 import { isMastered, type WordSource } from "@/lib/vocab-model";
-import { findSenseHistory, hasSourceFrom, matchSavedWord, savedFromCard } from "@/lib/wordbook";
+import {
+  blockMatchesSavedPhraseSource,
+  findSenseHistory,
+  hasSourceFrom,
+  matchSavedWord,
+  savedFromCard,
+  tokenMatchesSavedSource,
+} from "@/lib/wordbook";
 import { extractAnchorContext } from "@/lib/word-taps-collector";
 import { readerVars, usePrefs } from "@/lib/reader-prefs";
 import {
@@ -73,6 +80,7 @@ import { flowCutOffsets, flowPoint, flowText, flowTextBefore } from "@/lib/flow-
 import { AloudBar, AloudHeaderButton, ParagraphSpeakers, readFromParagraph, useChapterAloudBridge } from "@/components/chapter-aloud";
 import {
   loadChapterMappings,
+  positionKey,
   setPositionMappingsCache,
   warmDictionaryMappings,
   type ChapterPositionMapping,
@@ -182,8 +190,6 @@ export function ReaderScreen({
   const shelfBook = useVocab((state) => state.books.find((item) => item.id === bookId));
   const saveWord = useVocab((state) => state.saveWord);
   const removeWordSource = useVocab((state) => state.removeWordSource);
-  const removeCardFromBook = useVocab((state) => state.removeCardFromBook);
-  const removeWordFromBook = useVocab((state) => state.removeWordFromBook);
   const setSourcePlaces = useVocab((state) => state.setSourcePlaces);
   const fillPrepared = useVocab((state) => state.fillPrepared);
   const prefs = usePrefs();
@@ -642,36 +648,50 @@ export function ReaderScreen({
 
   const bookKey = shelfBook ? bookSyncKey(shelfBook) : "";
 
-  const savedBookIndex = useMemo(() => {
-    const unsensedKeys = new Set<string>();
-    const unsensedSurfaces = new Set<string>();
-    const senseIds = new Set<string>();
+  const savedChapterIndex = useMemo(() => {
+    type SavedEntry = { card: (typeof words)[number]; source: WordSource };
+    const bySenseId = new Map<string, SavedEntry[]>();
+    const byLemma = new Map<string, SavedEntry[]>();
+    const bySurface = new Map<string, SavedEntry[]>();
+    const phraseSources = new Map<string, WordSource[]>();
+    const positionKeys = new Set<string>();
     const allKeys = new Set<string>();
-    const allSurfaces = new Set<string>();
+    const push = (map: Map<string, SavedEntry[]>, key: string, entry: SavedEntry) => {
+      if (!key) return;
+      const list = map.get(key);
+      if (list) list.push(entry);
+      else map.set(key, [entry]);
+    };
     if (bookKey !== "") {
       for (const word of words) {
         if (!hasSourceFrom(word, bookKey)) continue;
         const lem = word.lemma.toLowerCase();
         allKeys.add(lem);
-        if (word.senseId) {
-          senseIds.add(word.senseId);
-        } else {
-          unsensedKeys.add(lem);
-        }
+        const stdLem = (word.standardLemma ?? "").trim().toLowerCase();
         for (const source of word.sources) {
           if (source.book !== bookKey) continue;
-          const surf = source.surface.trim().toLowerCase();
-          if (surf) {
-            allSurfaces.add(surf);
-            if (!word.senseId) unsensedSurfaces.add(surf);
+          const srcChapter = source.chapter ?? source.at?.chapter ?? source.ref?.chapter;
+          if (srcChapter !== undefined && srcChapter !== safeIndex) continue;
+          const entry: SavedEntry = { card: word, source };
+          const isPhrase = Boolean(source.ref?.phrase || lem.includes(" "));
+          if (isPhrase) {
+            const pList = phraseSources.get(lem);
+            if (pList) pList.push(source);
+            else phraseSources.set(lem, [source]);
           }
-          if (source.senseId) senseIds.add(source.senseId);
+          const sid = (word.senseId ?? source.senseId ?? "").trim();
+          if (sid) push(bySenseId, sid, entry);
+          push(byLemma, lem, entry);
+          if (stdLem && stdLem !== lem) push(byLemma, stdLem, entry);
+          const surf = source.surface.trim().toLowerCase();
+          if (surf) push(bySurface, surf, entry);
+          if (source.positionKey) positionKeys.add(source.positionKey);
         }
       }
     }
-    return { unsensedKeys, unsensedSurfaces, senseIds, allKeys, allSurfaces };
-  }, [words, bookKey]);
-  const savedKeys = savedBookIndex.allKeys;
+    return { bySenseId, byLemma, bySurface, phraseSources, positionKeys, allKeys };
+  }, [words, bookKey, safeIndex]);
+  const savedKeys = savedChapterIndex.allKeys;
 
   const [chapterSenseMap, setChapterSenseMap] = useState<{
     key: string;
@@ -684,6 +704,10 @@ export function ReaderScreen({
     hasBookMappings: false,
     byToken: new Map(),
   });
+  const [chapterTokenPosKeys, setChapterTokenPosKeys] = useState<{
+    key: string;
+    byCoord: Map<string, string>;
+  }>({ key: "", byCoord: new Map() });
   useEffect(() => {
     let alive = true;
     if (!catalogId) {
@@ -703,6 +727,53 @@ export function ReaderScreen({
       alive = false;
     };
   }, [catalogId, chapterKey, linkedHtml]);
+
+  // Lazily hash positionKeys ONLY for tokens in this chapter that could match a saved positionKey,
+  // keeping per-position highlighting exact down to character offset with near-zero cost.
+  useEffect(() => {
+    let alive = true;
+    if (
+      !catalogId ||
+      savedChapterIndex.positionKeys.size === 0 ||
+      !chapterSenseMap.ready ||
+      chapterSenseMap.key !== chapterKey ||
+      chapterSenseMap.byToken.size === 0
+    ) {
+      setChapterTokenPosKeys({ key: chapterKey, byCoord: new Map() });
+      return;
+    }
+    const candidates: Array<[string, ChapterPositionMapping]> = [];
+    for (const [coord, row] of chapterSenseMap.byToken) {
+      if (
+        (row.senseId && savedChapterIndex.bySenseId.has(row.senseId)) ||
+        (row.lemma && savedChapterIndex.byLemma.has(row.lemma.toLowerCase())) ||
+        savedChapterIndex.bySurface.has(row.surface.toLowerCase())
+      ) {
+        candidates.push([coord, row]);
+      }
+    }
+    if (candidates.length === 0) {
+      setChapterTokenPosKeys({ key: chapterKey, byCoord: new Map() });
+      return;
+    }
+    void Promise.all(
+      candidates.map(async ([coord, row]) => {
+        const pk = row.positionKey ?? (await positionKey(catalogId, row).catch(() => null));
+        if (pk) row.positionKey = pk;
+        return [coord, pk] as const;
+      }),
+    ).then((pairs) => {
+      if (!alive) return;
+      const byCoord = new Map<string, string>();
+      for (const [coord, pk] of pairs) {
+        if (pk) byCoord.set(coord, pk);
+      }
+      setChapterTokenPosKeys({ key: chapterKey, byCoord });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [catalogId, chapterKey, chapterSenseMap, savedChapterIndex]);
 
   // Quietly prewarm exact OEWN word payloads for this chapter's L1 mapped lemmas, so tapping a
   // mapped word draws both community and standard meanings together on the very first frame.
@@ -724,17 +795,35 @@ export function ReaderScreen({
     return () => window.clearTimeout(timer);
   }, [chapterSenseMap, chapterKey]);
 
-  // Paint saved words straight onto the page, without rebuilding its HTML.
+  // Paint saved words strictly at their saved occurrences on the page, without rebuilding HTML.
   // Selection is separate: tapping a word must not repeat every saved-phrase match.
   const pickedIndex = picked?.index ?? "";
   useLayoutEffect(() => {
     const root = articleRef.current;
     if (!root) return;
     const activeSenseMap = chapterSenseMap.key === chapterKey ? chapterSenseMap.byToken : null;
+    const activePosKeys = chapterTokenPosKeys.key === chapterKey ? chapterTokenPosKeys.byCoord : null;
     const posCh = activeSenseMap && activeSenseMap.size > 0 ? renderedPositionChapter() : null;
     const blockIndex = posCh ? new Map(posCh.blocks.map((b, i) => [b, i])) : null;
     const selBlock = "p, li, blockquote, h1, h2, h3, h4, div[data-para]";
+    const blockTextCache = new Map<Element, string>();
+    const textOfBlock = (block: Element): string => {
+      let cached = blockTextCache.get(block);
+      if (cached === undefined) {
+        cached = flowText(block);
+        blockTextCache.set(block, cached);
+      }
+      return cached;
+    };
+    const hasWordSaves =
+      savedChapterIndex.bySenseId.size > 0 ||
+      savedChapterIndex.byLemma.size > 0 ||
+      savedChapterIndex.bySurface.size > 0;
     for (const button of root.querySelectorAll<HTMLElement>("[role=button][data-word]")) {
+      if (!hasWordSaves) {
+        button.classList.toggle("book-saved", false);
+        continue;
+      }
       const surface = button.dataset.word ?? "";
       const surfaceLower = surface.toLowerCase();
       const key = resolveKey(surface);
@@ -742,34 +831,73 @@ export function ReaderScreen({
         marked.sparse.has(key) &&
         !button.classList.contains("book-hard") &&
         !button.classList.contains("book-tricky");
-      let isWordSaved = false;
-      let mappedSenseId: string | undefined;
+      let mappedRow: ChapterPositionMapping | undefined;
+      let tokenCoord = "";
+      let block: Element | null = null;
+      let beforeText: string | undefined;
       if (activeSenseMap && posCh && blockIndex) {
-        const block = button.closest(selBlock);
+        block = button.closest(selBlock);
         const pIdx = block ? blockIndex.get(block) : undefined;
         if (block && pIdx !== undefined) {
-          const offset = Array.from(flowTextBefore(block, button)).length;
-          mappedSenseId = activeSenseMap.get(`${pIdx}:${offset}:${surface}`)?.senseId;
+          beforeText = flowTextBefore(block, button);
+          const offset = Array.from(beforeText).length;
+          tokenCoord = `${pIdx}:${offset}:${surface}`;
+          mappedRow = activeSenseMap.get(tokenCoord);
         }
       }
-      if (mappedSenseId) {
-        isWordSaved =
-          savedBookIndex.senseIds.has(mappedSenseId) ||
-          ((savedBookIndex.unsensedKeys.has(key) || savedBookIndex.unsensedSurfaces.has(surfaceLower)) && !sparseOff);
-      } else {
-        isWordSaved = (savedKeys.has(key) || savedBookIndex.allSurfaces.has(surfaceLower)) && !sparseOff;
+      const mappedSenseId = mappedRow?.senseId;
+      const bySense = mappedSenseId ? savedChapterIndex.bySenseId.get(mappedSenseId) : undefined;
+      const byLem = savedChapterIndex.byLemma.get(key);
+      const bySurf = savedChapterIndex.bySurface.get(surfaceLower);
+      if (!bySense && !byLem && !bySurf) {
+        button.classList.toggle("book-saved", false);
+        continue;
+      }
+      const candidates = new Set([...(bySense ?? []), ...(byLem ?? []), ...(bySurf ?? [])]);
+      if (!block) block = button.closest(selBlock);
+      const paragraphText = block ? textOfBlock(block) : surface;
+      const before = beforeText ?? (block ? flowTextBefore(block, button) : "");
+      const btnSentence = wholeSentence(paragraphText, surface, before.length);
+      const occurrence = Number(button.dataset.n) || undefined;
+      const tokenPosKey = mappedRow?.positionKey ?? (tokenCoord ? activePosKeys?.get(tokenCoord) : undefined);
+      let isWordSaved = false;
+      for (const { card: savedCard, source } of candidates) {
+        if (sparseOff && !mappedSenseId && !savedCard.senseId) continue;
+        if (
+          tokenMatchesSavedSource(savedCard, source, {
+            chapter: safeIndex,
+            lemma: key,
+            surface,
+            senseId: mappedSenseId,
+            positionKey: tokenPosKey,
+            occurrence,
+            sentence: btnSentence,
+            paragraph: paragraphText,
+          })
+        ) {
+          isWordSaved = true;
+          break;
+        }
       }
       button.classList.toggle("book-saved", isWordSaved);
     }
-    // A saved phrase marks its own words, not the single easy word that was tapped.
+    // A saved phrase marks its own words only in the block(s) where it was saved.
     const savedPhrases = Object.fromEntries(
-      Object.entries(effectivePhraseList).filter(([key]) => savedKeys.has(key.toLowerCase())),
+      Object.entries(effectivePhraseList).filter(([key]) =>
+        savedChapterIndex.phraseSources.has(key.toLowerCase()),
+      ),
     );
     if (Object.keys(savedPhrases).length > 0) {
       const sel = "p, h1, h2, h3, h4, li, blockquote, div[data-para]";
       const blocks = leafReadingBlocks(root);
       for (const block of blocks) {
-        const marks = phraseWordMarks(savedPhrases, flowText(block));
+        const blockText = textOfBlock(block);
+        const marks = phraseWordMarks(savedPhrases, blockText).filter((mark) => {
+          const sources = savedChapterIndex.phraseSources.get(mark.key.toLowerCase());
+          return Boolean(
+            sources?.some((source) => blockMatchesSavedPhraseSource(source, safeIndex, blockText)),
+          );
+        });
         if (marks.length === 0) continue;
         const starts = flowCutOffsets(
           block,
@@ -786,7 +914,17 @@ export function ReaderScreen({
         }
       }
     }
-  }, [linkedHtml, savedKeys, savedBookIndex, chapterSenseMap, chapterKey, resolveKey, marked, effectivePhraseList]);
+  }, [
+    linkedHtml,
+    savedChapterIndex,
+    chapterSenseMap,
+    chapterTokenPosKeys,
+    chapterKey,
+    safeIndex,
+    resolveKey,
+    marked,
+    effectivePhraseList,
+  ]);
 
   const selectedButton = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -1980,7 +2118,7 @@ export function ReaderScreen({
         prior?.chapterTitle ||
         (prior?.chapter !== undefined ? t("src.chapterN", { n: prior.chapter + 1 }) : "");
       return {
-        saved: true,
+        saved: false,
         status: "saved-in-book",
         cardId: match.card.id,
         recallScope: "chapter",
@@ -2010,6 +2148,15 @@ export function ReaderScreen({
     const targetPositionKey = !activePhrase ? fallback?.positionKey : undefined;
     const ref = buildCurrentRef(targetLemma, Boolean(activePhrase || card.ready));
     const sentence = card.fullSentence || card.sentence;
+    const placeAnchor = picked.paragraph
+      ? makeAnchor({
+          chapter: safeIndex,
+          paragraph: picked.block,
+          text: picked.paragraph,
+          at: picked.before.length,
+          length: saveAs.surface.length,
+        })
+      : undefined;
     const source: WordSource = ref
       ? {
           book: bookKey,
@@ -2021,6 +2168,7 @@ export function ReaderScreen({
           surface: saveAs.surface,
           savedAt: Date.now(),
           ref,
+          ...(placeAnchor ? { at: placeAnchor } : {}),
           ...(targetPos ? { pos: targetPos } : {}),
           ...(targetSenseId ? { senseId: targetSenseId } : {}),
           ...(targetStandardLemma ? { standardLemma: targetStandardLemma } : {}),
@@ -2035,6 +2183,7 @@ export function ReaderScreen({
           sentence,
           surface: saveAs.surface,
           savedAt: Date.now(),
+          ...(placeAnchor ? { at: placeAnchor } : {}),
           ...(targetMeaning ? { meaning: targetMeaning } : {}),
           ...(targetPos ? { pos: targetPos } : {}),
           ...(targetSenseId ? { senseId: targetSenseId } : {}),
@@ -2477,9 +2626,6 @@ export function ReaderScreen({
           noteChapter={activeExtra?.fromToc ? activeExtra.id : viewChapter}
           anchor={anchor}
           onClose={closeWordCard}
-          onAddSentence={(fallback, saveInfo) => {
-            saveCurrentWord(fallback, saveInfo?.cardId);
-          }}
           renderHistory={(query: WordHistoryQuery) => {
             const historyMatch = findSenseHistory(words, {
               senseId: query.senseId,
@@ -2497,7 +2643,6 @@ export function ReaderScreen({
                   senseMeaning={query.senseMeaning}
                   sensePos={query.sensePos}
                   mastered={isMastered(historyMatch.card)}
-                  onAddCurrentSentence={query.onAddSentence}
                 />
               ),
             };
@@ -2509,22 +2654,15 @@ export function ReaderScreen({
               removeWordSource(info.cardId, info.hereSourceKey);
               return;
             }
-            if (info.status === "saved-in-book") {
-              if (info.cardId) {
-                removeCardFromBook(info.cardId, bookKey);
-              } else {
-                const targetLemma = (!activePhrase && !card.ready && fallback?.lemma) || saveAs.lemma;
-                removeWordFromBook(bookKey, targetLemma, !activePhrase ? fallback?.senseId : undefined);
-              }
-              return;
-            }
             const exactHistory =
               !activePhrase && fallback?.senseId && info.status === "none"
                 ? findSenseHistory(words, { senseId: fallback.senseId })
                 : null;
             saveCurrentWord(
               fallback,
-              info.status === "saved-other-book" ? info.cardId : exactHistory?.card.id,
+              info.status === "saved-in-book" || info.status === "saved-other-book"
+                ? info.cardId
+                : exactHistory?.card.id,
             );
           }}
         />
